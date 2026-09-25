@@ -15,6 +15,7 @@ import { SEED_USERS, type MockUser } from '../seed/users';
 import { generateDay, type RecordSeed } from '../generator/records';
 import { HISTORY_DAYS, PROFILES } from '../generator/profiles';
 import { alnum, chance, hex, intBetween, pick, rngFor, weighted } from '../util';
+import type { MockClarity } from '../engine/clarity';
 import { now } from './clock';
 import { DEFAULT_SETTINGS, type MockSettings } from './settings';
 
@@ -40,6 +41,8 @@ interface Persisted {
   appDeleted: Record<string, string[]>;
   recordPatches: Record<string, Record<string, RecordPatch>>;
   liveSeeds: Record<string, RecordSeed[]>;
+  /** Integração Clarity por slug (sem o token: só a dica). */
+  clarity: Record<string, MockClarity>;
   revokedBeforeSec: number | null;
 }
 
@@ -64,7 +67,18 @@ function initialState(): Persisted {
     appDeleted: {},
     recordPatches: {},
     liveSeeds: {},
+    clarity: seedClarity(),
     revokedBeforeSec: null,
+  };
+}
+
+/** Clarity ligado em dois projetos, com 14 dias de coletas (o do meio falhou, para a demo ter um buraco). */
+function seedClarity(): Record<string, MockClarity> {
+  const today = parseWall(todaySp(now()));
+  const dates = Array.from({ length: 14 }, (_, i) => ymd(addDays(today, -i))).filter((_, i) => i !== 6);
+  return {
+    'patas-do-sol': { projectId: 'p4t4sd0s0l', tokenHint: 'x9Qa', isActive: true, dailyCallBudget: 10, calls: {}, dates },
+    'lar-dos-bigodes': { projectId: 'b1g0d3slar', tokenHint: 'r2Lm', isActive: true, dailyCallBudget: 6, calls: {}, dates: dates.slice(0, 5) },
   };
 }
 

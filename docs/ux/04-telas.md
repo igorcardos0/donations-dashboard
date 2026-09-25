@@ -36,13 +36,18 @@ Uma sub-rota por seção (`/p/:slug/configuracoes/geral`...), salvar por seção
 - **Por domínio:** configuração do "Enviar" da conferência manual; sem herança (padrões fixos).
 - **Por página:** por domínio da página ("Qualquer domínio" + domínios); ao salvar, confirma o que será apagado e o que deixa de enviar.
 - **Módulos:** visões de campanha, conferência manual, registros manuais, atribuição do app.
+- **Clarity** (`clarity.view`; editar com `clarity.edit`): situação (ativa, token salvo ••••1234, chamadas hoje, última coleta), ID do projeto, token de exportação (só para trocar; nunca volta do servidor), teto de chamadas por dia e liga/desliga da coleta.
 - **Avançado:** dados técnicos (chave, tabelas, TXID) e excluir digitando o identificador (`abrigos.delete`).
 
 ## ✅ Novo projeto
 Assistente Básico → Pagamento → Rastreamento → Revisão (`/projetos/novo`). O identificador acompanha o nome até ser editado e é validado contra os projetos existentes. Ao criar, abre Pagamentos com as URLs de webhook.
 
 ## ✅ Análise
-Período (padrão 30 dias) e campanha na URL; "Recalcular" ignora o cache de 5 min. Indicadores (leads, doações, conversão real sem bots e sem Pix direto, receita, tráfego identificável) e aviso do Pix direto. **Oportunidades**: um público por lead (origem × sistema), "Recuperável estimado" somável, comparação com o melhor navegador do mesmo sistema (ou com o resto do tráfego) e confiança *confirmado / provável / pode ser acaso*, com a ação sugerida. Abas Navegador · Dispositivo · Sistema · Versão do sistema · Aparelho com barra de conversão, "vs média", "poucos dados" e doações perdidas.
+Duas abas (`/p/:slug/analise/conversao` e `/analise/comportamento`), cada uma com a sua permissão; `/analise` abre a primeira permitida (links antigos com `?p=` continuam na Conversão).
+
+**Comportamento na página** (`clarity.view`, dados do Microsoft Clarity): dia da coleta (`?dia=`), "Coletar agora" com confirmação e a cota do dia (`clarity.sync`), "Abrir no Clarity". Oito indicadores com variação contra a coleta anterior (taxas em p.p., subir é ruim). **Páginas com mais atrito** (`?ordem=`, mínimo de 20 sessões) com ícone + texto para atenção/alto e o botão **Mapa de calor** por página (abre o Clarity e copia a URL — a API não entrega o mapa). Tabelas por dispositivo e pelas 10 maiores origens. Bloco final com mapas de calor, gravações e "Baixar dados para IA (JSON)". Estados: Clarity não configurado (atalho para Configurações → Clarity), sem coletas e coleta vazia.
+
+**Conversão** (`metricas.view`): período (padrão 30 dias) e campanha na URL; "Recalcular" ignora o cache de 5 min. Indicadores (leads, doações, conversão real sem bots e sem Pix direto, receita, tráfego identificável) e aviso do Pix direto. **Oportunidades**: um público por lead (origem × sistema), "Recuperável estimado" somável, comparação com o melhor navegador do mesmo sistema (ou com o resto do tráfego) e confiança *confirmado / provável / pode ser acaso*, com a ação sugerida. Abas Navegador · Dispositivo · Sistema · Versão do sistema · Aparelho com barra de conversão, "vs média", "poucos dados" e doações perdidas.
 
 ## ✅ Registros manuais e Atribuição do app
 - **Manuais** (`/p/:slug/doacoes/manuais`): tabela com os campos do projeto, busca, período, totais dos campos de valor, inserir (máscaras de R$, CNPJ e WhatsApp; mesma validação do backend), excluir em lote, CSV e "Campos" (criar, renomear, tipo, obrigatório, reordenar, excluir).

@@ -5,6 +5,7 @@ import { filter } from 'rxjs';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideLock } from '@ng-icons/lucide';
 import { HlmSkeleton } from '@spartan-ng/helm/skeleton';
+import { SessionService } from '@core/auth/session.service';
 import { PageHeader } from '@shared/ui/page-header';
 import { ErrorState } from '@shared/ui/states';
 import { SETTINGS_SECTIONS } from './sections';
@@ -64,7 +65,8 @@ import { SettingsStore } from './settings.store';
 })
 export class SettingsPage {
   protected readonly store = inject(SettingsStore);
-  protected readonly sections = SETTINGS_SECTIONS;
+  private readonly session = inject(SessionService);
+  protected readonly sections = SETTINGS_SECTIONS.filter((s) => !s.anyOf || this.session.canAny(s.anyOf));
   protected readonly exact = { paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' } as const;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 

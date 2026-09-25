@@ -3,6 +3,8 @@ export interface SettingsSection {
   label: string;
   /** Subseção (recuada no menu). */
   sub?: boolean;
+  /** Permissões extras para ver a seção (além de abrigos.view). */
+  anyOf?: string[];
 }
 
 export const SETTINGS_SECTIONS: SettingsSection[] = [
@@ -13,5 +15,6 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   { path: 'rastreamento/dominios', label: 'Por domínio', sub: true },
   { path: 'rastreamento/paginas', label: 'Por página', sub: true },
   { path: 'modulos', label: 'Módulos' },
+  { path: 'clarity', label: 'Clarity', anyOf: ['clarity.view'] },
   { path: 'avancado', label: 'Avançado' },
 ];

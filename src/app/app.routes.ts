@@ -1,8 +1,12 @@
+import { inject } from '@angular/core';
 import type { Routes } from '@angular/router';
 import { authGuard, guestGuard, landingGuard, permissionGuard, projectGuard, unsavedChangesGuard } from './core/auth/guards';
+import { SessionService } from './core/auth/session.service';
 
 /** O backend exige registros.view em /records/* (não basta abrigos.view). */
 const RECORDS = ['registros.view'];
+/** Conversão (metricas.view) ou Comportamento/Clarity (clarity.view). */
+const ANALYSIS = ['metricas.view', 'clarity.view'];
 
 export const routes: Routes = [
   {
@@ -53,9 +57,26 @@ export const routes: Routes = [
           {
             path: 'analise',
             canActivate: [permissionGuard],
-            data: { anyOf: ['metricas.view'] },
-            loadComponent: () => import('./features/analysis/analysis.page').then((m) => m.AnalysisPage),
-            title: 'Análise',
+            data: { anyOf: ANALYSIS },
+            loadComponent: () => import('./features/analysis/analysis.shell').then((m) => m.AnalysisShell),
+            children: [
+              // Links antigos (/analise?p=...) continuam abrindo a Conversão, com os filtros.
+              { path: '', pathMatch: 'full', redirectTo: () => (inject(SessionService).can('metricas.view') ? 'conversao' : 'comportamento') },
+              {
+                path: 'conversao',
+                canActivate: [permissionGuard],
+                data: { anyOf: ['metricas.view'] },
+                loadComponent: () => import('./features/analysis/analysis.page').then((m) => m.AnalysisPage),
+                title: 'Análise · Conversão',
+              },
+              {
+                path: 'comportamento',
+                canActivate: [permissionGuard],
+                data: { anyOf: ['clarity.view'] },
+                loadComponent: () => import('./features/analysis/behavior.page').then((m) => m.BehaviorPage),
+                title: 'Análise · Comportamento',
+              },
+            ],
           },
           {
             path: 'configuracoes',

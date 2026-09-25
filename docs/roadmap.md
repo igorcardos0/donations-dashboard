@@ -10,6 +10,7 @@
 | F5 | Integrações (Tokens Utmify, Pixels Meta com simulador), Equipe, Notas, Minha conta | ✅ |
 | F6 | Registros manuais, Atribuição do app, Análise/Oportunidades | ✅ |
 | F7 | Endurecimento: auditoria de acessibilidade, performance, conexão real via `start:real`, contrato contra o backend real | ✅ (a virada depende do backend: docs 01, 03–07) |
+| F8 | Comportamento na página (Microsoft Clarity) na Análise, seção Clarity nas Configurações e exportação para IA | ✅ |
 
 ## Critérios de aceite do F3 (verificados)
 
@@ -61,14 +62,26 @@
 - [x] Trocar de projeto com alterações não salvas pergunta antes (registro central `UnsavedChanges`).
 - [x] `npm test` (72), `npm run e2e` (32, com a auditoria axe) e `npm run lint` passando.
 
-## Backend — recursos visuais (branch `feat/painel-novo-visual` do webhooks-nest-back, ainda sem deploy)
+## Critérios de aceite do F8 (verificados)
+
+- [x] Análise vira duas abas com permissões próprias: **Conversão** (`metricas.view`) e **Comportamento na página** (`clarity.view`); `/analise` abre a primeira permitida e os links antigos com filtros continuam funcionando.
+- [x] Comportamento: indicadores do Clarity com variação contra a coleta anterior, páginas com mais atrito (ordenação na URL, mínimo de 20 sessões, atenção/alto com ícone + texto), dispositivos, origens, escolha do dia da coleta, "Coletar agora" com confirmação e cota, estados não configurado / sem coletas / coleta vazia.
+- [x] **Mapa de calor:** a API do Clarity não entrega; cada página tem "Mapa de calor", que abre os mapas do projeto no Clarity e copia a URL da página.
+- [x] "Baixar dados para IA (JSON)": coleta + anterior, arredondada, sem dado pessoal (`clarityDigest`, com testes).
+- [x] Configurações → Clarity: ID do projeto, token só de escrita (mostra ••••1234), teto diário, liga/desliga, situação da cota e da última coleta.
+- [x] Quem só tem `clarity.view` recebe a lista de projetos por `GET /clarity/projects` e cai direto no Comportamento.
+- [x] Mock com 14 dias de coletas (um buraco) em dois projetos, cota por dia UTC e as mesmas validações do backend; rotas conferidas em produção (401 sem sessão, não 404).
+- [x] `npm test` (78), `npm run e2e` (37, com axe nos dois temas) e `npm run lint` passando.
+- [ ] Ligar `CLARITY_SYNC_ENABLED=1` no servidor para ter coleta diária automática (hoje desligada em produção).
+
+## Backend — recursos visuais (no ar desde `401eaff`)
 
 - [x] `modules` no projeto (coluna `VARCHAR(255) NULL`, migration aditiva `20260925120000_add_funnel_modules`); manuais/app liberados por ele; NULL = legado do "daniel".
 - [x] `POST /funnels/:slug/records/stats` (série por hora/dia com zeros, ranking por campanha/gateway/domínio/página).
 - [x] `orderBy`/`orderDir` em `/records/query` (sem os campos, SQL idêntico ao de antes).
 - [x] `GET /funnels/:slug/records/:leadId` e `GET /utmify-tokens/:id/usage`.
 - [x] SQL validado (só leitura) no MariaDB 10.11 de produção; jest: mesmas 5 falhas pré-existentes do `main`, 11 testes novos passando.
-- [ ] Deploy (`deploy.sh` roda a migration antes do restart) e depois ligar `stats`, `recordSort`, `modules`, `recordById`, `tokenUsage` no `config.json`.
+- [x] Deploy (`deploy.sh` rodou a migration antes do restart) e flags `stats`, `recordSort`, `modules`, `recordById`, `tokenUsage` ligadas no `config.json`.
 
 Pendências conhecidas para as próximas fases:
 - Reordenar colunas arrastando o cabeçalho da tabela (hoje: pelo gerenciador de colunas).

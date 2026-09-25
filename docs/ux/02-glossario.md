@@ -21,3 +21,12 @@
 | Pagou | **Marcar como pago** | Já dispara o envio |
 | Lembretes | **Notas** | |
 | Logout | **Sair** | |
+| Clarity / behavior | **Comportamento na página** | Aba da Análise com os dados do Microsoft Clarity |
+| Rage clicks | **Cliques de raiva** | % das sessões com vários cliques rápidos no mesmo lugar |
+| Dead clicks | **Cliques mortos** | % das sessões com clique em algo que não reage |
+| Quickbacks | **Voltas rápidas** | Abriu a página e voltou logo em seguida |
+| Script errors | **Erros de JavaScript** | Na tabela de páginas, "Erros" soma erros de script e cliques em erro |
+| Excessive scroll | **Rolagem excessiva** | |
+| Engagement time (active) | **Tempo ativo** | Tempo interagindo (sem aba parada) |
+| Snapshot | **Coleta** | Uma leitura de 24 h guardada no servidor |
+| Heatmap | **Mapa de calor** | Só no site do Clarity |

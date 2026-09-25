@@ -54,7 +54,7 @@ export const SEED_USERS: MockUser[] = [
     lastLoginAt: '2026-09-18T10:40:00.000Z',
     createdAt: '2026-04-12T12:00:00.000Z',
     updatedAt: '2026-09-18T10:40:00.000Z',
-    permissions: ['metricas.view'],
+    permissions: ['metricas.view', 'clarity.view'],
     funnelIds: [2],
   },
   {
@@ -99,6 +99,15 @@ export const PERMISSIONS_CATALOG: PermissionGroup[] = [
     permissions: [
       { key: 'metricas.view', label: 'Ver análise de conversão' },
       { key: 'metricas.campanhas', label: 'Receita por campanha (API da régua de ROI)' },
+    ],
+  },
+  {
+    key: 'clarity',
+    label: 'Comportamento (Clarity)',
+    permissions: [
+      { key: 'clarity.view', label: 'Ver métricas do Clarity' },
+      { key: 'clarity.edit', label: 'Cadastrar/editar projeto e token do Clarity' },
+      { key: 'clarity.sync', label: 'Coletar do Clarity agora (gasta cota diária)' },
     ],
   },
   { key: 'api', label: 'API pública', permissions: [{ key: 'api.view', label: 'Dados agregados sem dados pessoais (token externo)' }] },

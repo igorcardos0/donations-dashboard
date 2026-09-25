@@ -11,6 +11,9 @@ const PAGES = [
   '/p/patas-do-sol/doacoes',
   '/p/patas-do-sol/doacoes?lead=__first__',
   '/p/patas-do-sol/analise',
+  '/p/patas-do-sol/analise/comportamento',
+  '/p/patas-do-sol/analise/comportamento?ordem=sessions',
+  '/p/recanto-verde/analise/comportamento',
   '/p/patas-do-sol/configuracoes/geral',
   '/p/patas-do-sol/configuracoes/contato',
   '/p/patas-do-sol/configuracoes/pagamentos',
@@ -18,6 +21,8 @@ const PAGES = [
   '/p/patas-do-sol/configuracoes/rastreamento/dominios',
   '/p/patas-do-sol/configuracoes/rastreamento/paginas',
   '/p/patas-do-sol/configuracoes/modulos',
+  '/p/patas-do-sol/configuracoes/clarity',
+  '/p/recanto-verde/configuracoes/clarity',
   '/p/patas-do-sol/configuracoes/avancado',
   '/p/daniel/doacoes',
   '/p/daniel/doacoes/manuais',
@@ -89,6 +94,7 @@ test('axe: login e diálogos', async ({ page }) => {
     ['campos manuais', async (p) => { await p.goto('/p/daniel/doacoes/manuais'); await settle(p); await p.getByRole('button', { name: 'Campos' }).click(); }],
     ['excluir projeto', async (p) => { await p.goto('/p/recanto-verde/configuracoes/avancado'); await settle(p); await p.getByRole('button', { name: 'Excluir projeto…' }).click(); }],
     ['filtros doações', async (p) => { await p.goto('/p/patas-do-sol/doacoes'); await settle(p); await p.getByRole('button', { name: /^Filtros/ }).click(); }],
+    ['coletar clarity', async (p) => { await p.goto('/p/patas-do-sol/analise/comportamento'); await settle(p); await p.getByRole('button', { name: 'Coletar agora' }).click(); }],
     ['paleta', async (p) => { await p.goto('/p/patas-do-sol/visao-geral'); await settle(p); await p.keyboard.press('Control+k'); }],
   ];
   for (const [label, open] of dialogs) {

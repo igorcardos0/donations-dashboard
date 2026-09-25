@@ -153,6 +153,25 @@ if (!slug) {
     await step(`GET /funnels/${slug}/${path}`, async () => expectOk(await call('GET', `/funnels/${slug}/${path}`), key) === 'skip' ? 'skip' : undefined);
   }
 
+  // Clarity: só leituras do banco (não chamam a API do Clarity nem gastam cota). CLARITY_SLUG troca o projeto.
+  const claritySlug = process.env.CLARITY_SLUG ?? slug;
+  await step(`GET /clarity/${claritySlug}/config|summary|pages (Comportamento)`, async () => {
+    const c = expectOk(await call('GET', `/clarity/${claritySlug}/config`), 'config');
+    if (c === 'skip') return 'skip';
+    if (!c.config.configured) {
+      console.log(`  - Clarity não configurado em ${claritySlug} (use CLARITY_SLUG=...)`);
+      return;
+    }
+    if ('token' in c.config || 'tokenEnc' in c.config) throw new Error('a config expõe o token!');
+    checkShape('clarity config', c.config, { projectId: 'string', tokenHint: 'string', isActive: 'boolean', dailyCallBudget: 'number', callsToday: 'number', lastSnapshotDate: 'string?' });
+    const s = expectOk(await call('GET', `/clarity/${claritySlug}/summary?days=1`));
+    checkShape('clarity summary', s, { configured: 'boolean', windowDays: 'number', snapshotDate: 'string?', availableDates: 'array', hasData: 'boolean', truncated: 'array', kpis: 'object?', devices: 'array', sources: 'array' });
+    if (s.kpis) checkShape('clarity kpis', s.kpis, { sessions: 'number?', scrollDepth: 'number?', engagementTime: 'number?', rage: 'object', dead: 'object', quickback: 'object', scriptError: 'object', errorClick: 'object', excessiveScroll: 'object' });
+    const p = expectOk(await call('GET', `/clarity/${claritySlug}/pages?days=1&sort=rage&minSessions=20&limit=5`), 'pages');
+    checkShape('clarity pages', p, { snapshotDate: 'string?', minSessions: 'number', totalUrls: 'number', truncated: 'boolean', pages: 'array' });
+    if (p.pages[0]) checkShape('clarity página', p.pages[0], { key: 'string', labels: 'object', sessions: 'number?', rage: 'object', dead: 'object', scrollDepth: 'number?', engagementTime: 'number?' });
+  });
+
   if (WITH_METRICS) {
     await step('POST metrics/user-agent (Análise)', async () => {
       const j = expectOk(await call('POST', `/funnels/${slug}/metrics/user-agent`, {}), 'metrics');
@@ -179,6 +198,16 @@ await step('GET /users', async () => {
   if (j === 'skip') return 'skip';
   if (j.users[0]) checkShape('usuário', j.users[0], { id: 'number', email: 'string', isAdmin: 'boolean', isActive: 'boolean', lastLoginAt: 'string?', permissions: 'array', funnelIds: 'array' });
   if (j.users[0] && ('password' in j.users[0] || 'passwordHash' in j.users[0])) throw new Error('a listagem expõe a senha!');
+});
+await step('GET /clarity/projects', async () => {
+  const r = await call('GET', '/clarity/projects');
+  if (r.status === 404) {
+    console.log('  - ainda não existe no servidor');
+    return 'skip';
+  }
+  const j = expectOk(r, 'projects');
+  if (j !== 'skip' && j.projects[0]) checkShape('projeto clarity', j.projects[0], { slug: 'string', name: 'string' });
+  return j === 'skip' ? 'skip' : undefined;
 });
 await step('GET /users/permissions-catalog', async () => expectOk(await call('GET', '/users/permissions-catalog'), 'groups') === 'skip' ? 'skip' : undefined);
 await step('GET /panel-notes (doc 05: notas.view)', async () => {

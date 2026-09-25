@@ -110,14 +110,20 @@ Os serviços ficam em `src/app/core/api-services/*.api.ts` e os tipos em `src/ap
 | `FunnelsApi.domainConfigs/pageDomains/pageSlugs/slugConfigs/campaignDomains` | GET | `/funnels/:slug/...` | **`abrigos.edit`** (até para ler) | igual; sem a permissão, as seções explicam em vez de chamar |
 | `FunnelsApi.saveDomainConfigs/saveSlugConfigs` | PUT | idem | `abrigos.edit` | igual. `page-domains` devolve o **subdomínio** ("doar"), não o host |
 | `RecordsApi.query/facets/all` | POST/GET | `/funnels/:slug/records[...]` | **`registros.view`** | igual; sem `includeFacets:false` o backend calcula as 7 facetas; `pageSize` ≤ 200; listas com máximo (ver `QUERY_LIST_LIMITS`) |
-| `RecordsApi.stats` | POST | `/funnels/:slug/records/stats` | `registros.view` | **na branch `feat/painel-novo-visual` do backend** (doc 04) → ligar `features.stats` após o deploy |
-| `RecordsApi.get` | GET | `/funnels/:slug/records/:leadId` | `registros.view` | **na branch** (doc 06 §2) → `features.recordById` |
-| `IntegrationsApi.tokenUsage` | GET | `/utmify-tokens/:id/usage` | `tokens.view` (escopo do usuário) | **na branch** (doc 07 §3) → `features.tokenUsage` |
+| `RecordsApi.stats` | POST | `/funnels/:slug/records/stats` | `registros.view` | no ar desde `401eaff` (doc 04); `features.stats: true` |
+| `RecordsApi.get` | GET | `/funnels/:slug/records/:leadId` | `registros.view` | no ar desde `401eaff` (doc 06 §2); `features.recordById: true` |
+| `IntegrationsApi.tokenUsage` | GET | `/utmify-tokens/:id/usage` | `tokens.view` (escopo do usuário) | no ar desde `401eaff` (doc 07 §3); `features.tokenUsage: true` |
 | `RecordsApi.markPayment/updateFields/dispatch` | POST | `/funnels/:slug/records/...` | **`registros.edit`** | igual; `dispatch` exige configuração do domínio (422 `NO_DOMAIN`, `NO_DOMAIN_CONFIG`, `NOTHING_TO_SEND`) |
 | `RecordsApi.remove` | POST | `/funnels/:slug/records/delete` | **`registros.delete`** | igual (doc 05 §4 respondido) |
 | `ModulesApi.manual*` | GET/POST/PATCH/DELETE | `/funnels/:slug/manual-records[...]` | `manual.*` | igual; só "daniel" até o doc 03 |
 | `ModulesApi.appRedirects/deleteAppRedirects` | GET/POST | `/funnels/:slug/app-redirects[/delete]` | `app.view` / `app.delete` | igual; só "daniel" até o doc 03 |
-| `MetricsApi.userAgent` | POST | `/funnels/:slug/metrics/user-agent` | `metricas.view` | igual |
+| `MetricsApi.userAgent` | POST | `/funnels/:slug/metrics/user-agent` | `metricas.view` | **removido em produção** no commit `6a95b47` (Clarity); volta com a branch `fix/restaura-analise-ua` (`b5e8abb`). Enquanto isso, Análise → Conversão mostra "Análise indisponível no servidor" |
+| `ClarityApi.config` | GET | `/clarity/:slug/config` | `clarity.view` | no ar. Nunca devolve o token: só `tokenHint` (4 últimos) |
+| `ClarityApi.summary` | GET | `/clarity/:slug/summary?days=1&date=` | `clarity.view` | no ar. `date` = coleta mais recente **até** o dia; KPIs vêm do recorte por dispositivo |
+| `ClarityApi.pages` | GET | `/clarity/:slug/pages?days=1&date=&sort=&minSessions=&limit=` | `clarity.view` | no ar. `sort` = `rage` · `dead` · `quickback` · `errors` · `sessions`; URL já normalizada (sem query string) |
+| `ClarityApi.saveConfig` | PUT | `/clarity/:slug/config` | `clarity.edit` | no ar. Token obrigatório só no 1º cadastro (422 `TOKEN_REQUIRED`); vai cifrado para o banco |
+| `ClarityApi.sync` | POST | `/clarity/:slug/sync` `{days:1}` | `clarity.sync` | no ar. **Gasta cota**: 3 das 10 chamadas/dia do Clarity (dia UTC = renova às 21h de SP) |
+| `ClarityApi.projects` | GET | `/clarity/projects` | `clarity.view` | no ar. Lista de projetos para quem só tem `clarity.view` |
 | `IntegrationsApi` (tokens) | GET/POST/PATCH/DELETE | `/utmify-tokens[/:id]` | `tokens.*` (a listagem **não** aceita `abrigos.view`) | igual (cascata incompleta, doc 07) |
 | `IntegrationsApi` (pixels) | GET/POST/PATCH/DELETE | `/fb-pixel-routes`, `/batch`, `/:id/conditions` (`pixels.create`), `/:id/token` (`pixels.edit`) | `pixels.*`, com escopo de projeto | igual — **bug do PATCH no doc 07** |
 | `UsersApi` | GET/POST/PATCH/DELETE/PUT | `/users[...]`, `/users/permissions-catalog` | `usuarios.*`; permissões e projetos só admin; catálogo para qualquer logado | igual |
@@ -153,6 +159,8 @@ API_URL=http://localhost:3000/api TOKEN=... SLUG=patas-do-sol npm run contract
 npm run contract -- --metrics     # inclui a Análise (varre a tabela inteira)
 ```
 
+O Clarity entra no mesmo script (só leituras do banco — não chama a API do Clarity nem gasta cota). Se o projeto do `SLUG` não tiver Clarity, use `CLARITY_SLUG=caio-protetor-us` (ou outro projeto configurado).
+
 Saída: `✓` ok · `✗` quebra o painel (sai com código 1) · `!` campo que o painel lê e não veio · `-` pulado (sem permissão, ou recurso pendente como `records/stats`). Rode com um admin e com um usuário restrito.
 
 Os testes do mock (`src/mocks/engine/*.spec.ts`) cobrem a semântica de filtros, agregados e da Análise; o script cobre o formato das respostas.
@@ -184,3 +192,13 @@ Os testes do mock (`src/mocks/engine/*.spec.ts`) cobrem a semântica de filtros,
 - [ ] Marcar pagamento e enviar num projeto com conferência manual.
 - [ ] Exportar CSV e abrir no Excel pt-BR.
 - [ ] Desligar o Next quando todas as telas (F4–F6) estiverem prontas.
+
+---
+
+## 8. Microsoft Clarity (Análise → Comportamento na página)
+
+- **O que o painel mostra:** indicadores do dia (sessões, tempo ativo, rolagem, erros de JavaScript, cliques de raiva, cliques mortos, voltas rápidas, rolagem excessiva) com variação contra a coleta anterior, páginas com mais atrito, recortes por dispositivo e por origem. Tudo vem de `clarity_snapshots` (uma coleta por dia e recorte), nunca direto do Clarity.
+- **Mapa de calor e gravações não saem pela API do Clarity** (a Data Export API só entrega números agregados; o mapa de calor só é baixado à mão no site, em PNG ou CSV). O painel abre `https://clarity.microsoft.com/projects/view/{projectId}/heatmaps` em nova aba e copia o endereço da página para colar no filtro.
+- **Coleta automática:** o cron `clarity-sync` (06:10 de SP) só roda com `CLARITY_SYNC_ENABLED=1` no `.env` do servidor — **hoje está desligado em produção**, então só existem as coletas feitas à mão ("Coletar agora"). Para ter histórico diário (e a IA ter o que comparar), ligar a variável e reiniciar o pm2.
+- **Cota:** 10 chamadas/dia/projeto no Clarity; cada coleta usa 3 (URL, dispositivo, origem/mídia/campanha). O teto por projeto (`dailyCallBudget`) fica em Configurações → Clarity.
+- **Para a IA:** "Baixar dados para IA (JSON)" gera um resumo da coleta e da anterior, sem dado pessoal (`domain/clarity.ts → clarityDigest`). O plano de monitoramento automático está em `docs/futuro`.

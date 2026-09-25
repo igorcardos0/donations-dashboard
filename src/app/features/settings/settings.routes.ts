@@ -1,5 +1,5 @@
 import type { Routes } from '@angular/router';
-import { unsavedChangesGuard } from '@core/auth/guards';
+import { permissionGuard, unsavedChangesGuard } from '@core/auth/guards';
 
 const leave = [unsavedChangesGuard];
 
@@ -46,6 +46,14 @@ export default [
     title: 'Configurações · Módulos',
     canDeactivate: leave,
     loadComponent: () => import('./modules.section').then((m) => m.ModulesSection),
+  },
+  {
+    path: 'clarity',
+    title: 'Configurações · Clarity',
+    canActivate: [permissionGuard],
+    canDeactivate: leave,
+    data: { anyOf: ['clarity.view'] },
+    loadComponent: () => import('./clarity.section').then((m) => m.ClaritySection),
   },
   {
     path: 'avancado',
