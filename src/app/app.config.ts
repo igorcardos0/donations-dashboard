@@ -1,0 +1,51 @@
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import {
+  type ApplicationConfig,
+  LOCALE_ID,
+  inject,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
+import {
+  TitleStrategy,
+  provideRouter,
+  withComponentInputBinding,
+  withInMemoryScrolling,
+  withRouterConfig,
+} from '@angular/router';
+import { provideSpartanHlm } from '@spartan-ng/helm/utils';
+import { provideEchartsCore } from 'ngx-echarts';
+import { routes } from './app.routes';
+import { authInterceptor, baseUrlInterceptor, errorInterceptor, timeoutInterceptor } from './core/api/interceptors';
+import { SessionService } from './core/auth/session.service';
+import { MOCK_MODE, RUNTIME_CONFIG, type RuntimeConfig } from './core/config/runtime-config';
+import { PageTitleStrategy } from './core/state/title-strategy';
+import { ThemeService } from './core/theme/theme.service';
+
+export function appConfig(cfg: RuntimeConfig, mockMode: boolean): ApplicationConfig {
+  return {
+    providers: [
+      provideBrowserGlobalErrorListeners(),
+      { provide: RUNTIME_CONFIG, useValue: cfg },
+      { provide: MOCK_MODE, useValue: mockMode },
+      { provide: LOCALE_ID, useValue: 'pt-BR' },
+      provideRouter(
+        routes,
+        withComponentInputBinding(),
+        withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
+        withRouterConfig({ paramsInheritanceStrategy: 'always' }),
+      ),
+      { provide: TitleStrategy, useClass: PageTitleStrategy },
+      provideHttpClient(
+        withFetch(),
+        withInterceptors([errorInterceptor, timeoutInterceptor, baseUrlInterceptor, authInterceptor]),
+      ),
+      provideSpartanHlm(),
+      provideEchartsCore({ echarts: () => import('./shared/chart/echarts-setup').then((m) => m.default) }),
+      provideAppInitializer(() => {
+        inject(ThemeService);
+        return inject(SessionService).init();
+      }),
+    ],
+  };
+}

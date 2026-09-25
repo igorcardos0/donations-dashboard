@@ -1,0 +1,57 @@
+import { inject } from '@angular/core';
+import { type ActivatedRouteSnapshot, type CanActivateFn, type CanDeactivateFn, Router, type RouterStateSnapshot } from '@angular/router';
+import { toast } from '@spartan-ng/brain/sonner';
+import { ProjectsStore } from '../project/projects.store';
+import { ProjectContext } from '../project/project-context';
+import { SessionService } from './session.service';
+import { Landing } from './landing';
+
+/** Área logada. */
+export const authGuard: CanActivateFn = (_route, state: RouterStateSnapshot) => {
+  const session = inject(SessionService);
+  if (session.status() === 'authenticated') return true;
+  return inject(Router).createUrlTree(['/entrar'], { queryParams: state.url && state.url !== '/' ? { redirect: state.url } : {} });
+};
+
+/** /entrar só para quem não está logado. */
+export const guestGuard: CanActivateFn = () => {
+  const session = inject(SessionService);
+  return session.status() === 'authenticated' ? inject(Router).createUrlTree(['/']) : true;
+};
+
+/** data: { anyOf: ['pixels.view', ...] } */
+export const permissionGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
+  const keys = (route.data['anyOf'] as string[] | undefined) ?? [];
+  if (!keys.length || inject(SessionService).canAny(keys)) return true;
+  return inject(Router).createUrlTree(['/sem-acesso']);
+};
+
+/** /p/:slug — o projeto precisa existir na lista do usuário. */
+export const projectGuard: CanActivateFn = async (route: ActivatedRouteSnapshot) => {
+  const store = inject(ProjectsStore);
+  const router = inject(Router);
+  const ctx = inject(ProjectContext);
+  const landing = inject(Landing);
+  await store.ensureLoaded();
+  const slug = route.paramMap.get('slug');
+  if (slug && store.bySlug(slug)) {
+    ctx.set(slug);
+    return true;
+  }
+  toast.error('Projeto não encontrado ou sem acesso.');
+  return router.parseUrl(await landing.path());
+};
+
+/** "/" → primeira tela útil para o usuário. */
+export const landingGuard: CanActivateFn = async () => {
+  const router = inject(Router);
+  const landing = inject(Landing);
+  return router.parseUrl(await landing.path());
+};
+
+export interface HasUnsavedChanges {
+  hasUnsavedChanges(): boolean;
+}
+
+export const unsavedChangesGuard: CanDeactivateFn<HasUnsavedChanges> = (component) =>
+  !component?.hasUnsavedChanges?.() || confirm('Há alterações não salvas. Sair mesmo assim?');

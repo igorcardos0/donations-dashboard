@@ -1,0 +1,7 @@
+{
+  "apiBaseUrl": "/api",
+  "webhookPublicBaseUrl": "https://api.example.org",
+  "authMode": "bearer",
+  "realtimeMs": 8000,
+  "features": { "stats": true, "recordSort": true }
+}

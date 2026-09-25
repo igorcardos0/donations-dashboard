@@ -1,0 +1,23 @@
+# Glossário (interface 100% em pt-BR)
+
+| Antes (painel antigo / código) | Agora (interface) | Observação |
+|---|---|---|
+| Abrigo, funil, funnel | **Projeto** | Rotas `/p/:slug`; no código e no backend continua `funnel`. |
+| IC, initiate_checkout | **Checkout iniciado**; não pago = **Pendente** | |
+| Paid | **Doação paga** / **Pago** | |
+| "ICs" (card) | **Checkouts iniciados** = pendentes + pagos pelo checkout | |
+| Conversão | **Conversão do checkout** | pagos pelo checkout ÷ checkouts iniciados |
+| Origem do match | **Como identificamos o pagamento** | Pelo checkout · Pelo nome (estimado) · Pix direto · Não registrado |
+| Gateway | **Meio de pagamento** | Rótulo amigável; o valor cru fica no tooltip e na coluna técnica |
+| CAPI | **Meta (API de Conversões)** | |
+| Chave de pixels / funil do pixel | **Grupo de pixels** | |
+| feeCovered | **Taxa coberta** (pelo doador) | R$ 4,99 |
+| Slug (página) | **Página** | |
+| utm_campaign | **Campanha** | Agrupada pelo rótulo "SIGLA nn" |
+| funnelEvents | **Jornada do doador** | |
+| showcase | **Termômetro de arrecadação** | |
+| Fuso do dashboard Utmify | **Dia no fuso da Utmify** | Opção do seletor de período |
+| Enviar | **Enviar pendentes** | Só envia o que ainda não foi |
+| Pagou | **Marcar como pago** | Já dispara o envio |
+| Lembretes | **Notas** | |
+| Logout | **Sair** | |

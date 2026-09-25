@@ -1,0 +1,47 @@
+import type { ProjectModules } from '@core/models';
+
+export interface NavItem {
+  label: string;
+  icon: string;
+  /** Caminho relativo ao projeto ('visao-geral') ou absoluto ('/projetos'). */
+  path: string;
+  anyOf: string[];
+  children?: NavItem[];
+  exact?: boolean;
+}
+
+export function projectNav(modules: ProjectModules): NavItem[] {
+  const donations: NavItem = {
+    label: 'Doações',
+    icon: 'lucideHandCoins',
+    path: 'doacoes',
+    anyOf: ['abrigos.view', 'registros.view'],
+    exact: true,
+    children: [
+      ...(modules.manualRecords ? [{ label: 'Registros manuais', icon: 'lucideFileText', path: 'doacoes/manuais', anyOf: ['manual.view'] }] : []),
+      ...(modules.appAttribution ? [{ label: 'Atribuição do app', icon: 'lucideSmartphone', path: 'doacoes/app', anyOf: ['app.view'] }] : []),
+    ],
+  };
+  return [
+    { label: 'Visão geral', icon: 'lucideLayoutDashboard', path: 'visao-geral', anyOf: ['abrigos.view', 'registros.view'] },
+    donations,
+    { label: 'Análise', icon: 'lucideChartLine', path: 'analise', anyOf: ['metricas.view'] },
+    { label: 'Configurações', icon: 'lucideSettings', path: 'configuracoes', anyOf: ['abrigos.view'] },
+  ];
+}
+
+export const ORG_NAV: NavItem[] = [
+  { label: 'Projetos', icon: 'lucideFolderKanban', path: '/projetos', anyOf: ['abrigos.view'] },
+  {
+    label: 'Integrações',
+    icon: 'lucidePlug',
+    path: '/integracoes',
+    anyOf: ['tokens.view', 'pixels.view'],
+    children: [
+      { label: 'Tokens Utmify', icon: 'lucideKeyRound', path: '/integracoes/utmify', anyOf: ['tokens.view'] },
+      { label: 'Pixels Meta', icon: 'lucideTarget', path: '/integracoes/pixels', anyOf: ['pixels.view'] },
+    ],
+  },
+  { label: 'Equipe', icon: 'lucideUsers', path: '/equipe', anyOf: ['usuarios.view'] },
+  { label: 'Notas', icon: 'lucideStickyNote', path: '/notas', anyOf: ['notas.view'] },
+];

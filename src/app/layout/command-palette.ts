@@ -1,0 +1,206 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideFolderKanban,
+  lucideMoon,
+  lucidePause,
+  lucidePlay,
+  lucidePlus,
+  lucideSearch,
+  lucideSun,
+  lucideUser,
+} from '@ng-icons/lucide';
+import { HlmCommandImports } from '@spartan-ng/helm/command';
+import { HlmKbd } from '@spartan-ng/helm/kbd';
+import { catchError, debounceTime, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
+import type { IshLunaRecord } from '@core/models';
+import { RecordsApi } from '@core/api-services/records.api';
+import { SessionService } from '@core/auth/session.service';
+import { ProjectContext } from '@core/project/project-context';
+import { ProjectsStore } from '@core/project/projects.store';
+import { LiveService } from '@core/realtime/live.service';
+import { ThemeService } from '@core/theme/theme.service';
+import { donorName } from '@domain/record-rules';
+import { formatMoney } from '@domain/money';
+import { formatWall } from '@domain/dates';
+import { ORG_NAV, projectNav } from './nav';
+import { ProjectSwitch } from './project-switch';
+import { NAV_ICONS } from './nav-icons';
+
+/** Paleta de comandos (Ctrl/⌘+K): ir para, trocar projeto, ações e buscar doador. */
+@Component({
+  selector: 'app-command-palette',
+  imports: [HlmCommandImports, HlmKbd, NgIcon],
+  providers: [provideIcons({ ...NAV_ICONS, lucideSearch, lucideFolderKanban, lucideSun, lucideMoon, lucidePause, lucidePlay, lucidePlus, lucideUser })],
+  host: { '(document:keydown)': 'onKey($event)' },
+  template: `
+    <hlm-command-dialog
+      [state]="open() ? 'open' : 'closed'"
+      (stateChange)="setOpen($event === 'open')"
+      title="Paleta de comandos"
+      description="Navegue, troque de projeto ou busque um doador"
+      dialogContentClass="w-[min(36rem,calc(100vw-2rem))] sm:max-w-xl text-start"
+    >
+      <hlm-command [filter]="filter" [(search)]="search">
+        <hlm-command-input placeholder="Digite um comando, página ou nome/telefone/ID do doador…" />
+        <div hlmCommandList class="max-h-[60vh] text-start">
+          @if (!donors().length) {
+            <div hlmCommandEmpty>Nada encontrado.</div>
+          }
+
+          @if (donors().length) {
+            <div hlmCommandGroup>
+              <div hlmCommandGroupLabel>Doadores em {{ projectName() }}</div>
+              @for (r of donors(); track r.leadId) {
+                <button hlmCommandItem [value]="'lead:' + r.leadId" (selected)="openDonor(r)">
+                  <ng-icon name="lucideUser" />
+                  <span class="min-w-0 flex-1 truncate">{{ name(r) }}</span>
+                  <span class="text-muted-foreground text-xs">{{ money(r) }} · {{ date(r) }}</span>
+                </button>
+              }
+            </div>
+          }
+
+          <div hlmCommandGroup>
+            <div hlmCommandGroupLabel>Ir para</div>
+            @for (item of pages(); track item.path) {
+              <button hlmCommandItem [value]="'ir ' + item.label" (selected)="go(item.path)">
+                <ng-icon [name]="item.icon" />
+                {{ item.label }}
+              </button>
+            }
+          </div>
+
+          <div hlmCommandGroup>
+            <div hlmCommandGroupLabel>Trocar de projeto</div>
+            @for (p of projects(); track p.slug) {
+              <button hlmCommandItem [value]="'projeto ' + p.name + ' ' + p.slug" (selected)="switchTo(p.slug)">
+                <ng-icon name="lucideFolderKanban" />
+                <span class="flex-1 truncate">{{ p.name }}</span>
+                @if (!p.isActive) {
+                  <span class="text-muted-foreground text-xs">inativo</span>
+                }
+              </button>
+            }
+          </div>
+
+          <div hlmCommandGroup>
+            <div hlmCommandGroupLabel>Ações</div>
+            <button hlmCommandItem value="tema alternar claro escuro" (selected)="run(() => theme.toggle())">
+              <ng-icon [name]="theme.resolved() === 'dark' ? 'lucideSun' : 'lucideMoon'" />
+              Usar tema {{ theme.resolved() === 'dark' ? 'claro' : 'escuro' }}
+            </button>
+            <button hlmCommandItem value="pausar retomar tempo real atualização" (selected)="run(() => live.toggle())">
+              <ng-icon [name]="live.paused() ? 'lucidePlay' : 'lucidePause'" />
+              {{ live.paused() ? 'Retomar' : 'Pausar' }} atualização automática
+            </button>
+            @if (session.can('abrigos.create')) {
+              <button hlmCommandItem value="novo projeto criar" (selected)="go('/projetos/novo')">
+                <ng-icon name="lucidePlus" /> Novo projeto
+              </button>
+            }
+          </div>
+        </div>
+        <div class="text-muted-foreground flex items-center gap-3 border-t px-3 py-2 text-xs">
+          <span><kbd hlmKbd>↑</kbd> <kbd hlmKbd>↓</kbd> navegar</span>
+          <span><kbd hlmKbd>Enter</kbd> abrir</span>
+          <span class="ms-auto"><kbd hlmKbd>Esc</kbd> fechar</span>
+        </div>
+      </hlm-command>
+    </hlm-command-dialog>
+  `,
+})
+export class CommandPalette {
+  protected readonly session = inject(SessionService);
+  protected readonly theme = inject(ThemeService);
+  protected readonly live = inject(LiveService);
+  private readonly router = inject(Router);
+  private readonly store = inject(ProjectsStore);
+  private readonly ctx = inject(ProjectContext);
+  private readonly switcher = inject(ProjectSwitch);
+  private readonly records = inject(RecordsApi);
+
+  protected readonly open = signal(false);
+  protected readonly search = signal('');
+  protected readonly projects = this.store.sorted;
+  protected readonly projectName = computed(() => this.ctx.project()?.name ?? 'projeto atual');
+
+  protected readonly pages = computed(() => {
+    const slug = this.ctx.slug() ?? this.ctx.lastUsed();
+    const proj = slug
+      ? projectNav(this.ctx.modules())
+          .flatMap((i) => [i, ...(i.children ?? [])])
+          .map((i) => ({ ...i, path: `/p/${slug}/${i.path}` }))
+      : [];
+    const org = ORG_NAV.flatMap((i) => (i.children?.length ? i.children : [i]));
+    return [...proj, ...org].filter((i) => this.session.canAny(i.anyOf));
+  });
+
+  /** Busca de doador no projeto atual (3+ caracteres). */
+  protected readonly donors = toSignal(
+    toObservable(this.search).pipe(
+      map((s) => s.trim()),
+      debounceTime(250),
+      distinctUntilChanged(),
+      switchMap((term) => {
+        const slug = this.ctx.slug();
+        if (term.length < 3 || !slug || !this.session.canAny(['abrigos.view', 'registros.view'])) return of([]);
+        return this.records.query(slug, { page: 1, pageSize: 5, search: term }).pipe(
+          map((r) => r.records),
+          catchError(() => of([])),
+          startWith([] as IshLunaRecord[]),
+        );
+      }),
+    ),
+    { initialValue: [] as IshLunaRecord[] },
+  );
+
+  /** Resultados de doador sempre aparecem (já vêm filtrados do backend). */
+  protected readonly filter = (value: string, search: string) =>
+    value.startsWith('lead:') || value.toLowerCase().includes(search.trim().toLowerCase());
+
+  protected onKey(e: KeyboardEvent): void {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      this.setOpen(!this.open());
+    }
+  }
+
+  setOpen(v: boolean): void {
+    this.open.set(v);
+    if (!v) this.search.set('');
+  }
+
+  protected go(path: string): void {
+    this.setOpen(false);
+    void this.router.navigateByUrl(path);
+  }
+
+  protected switchTo(slug: string): void {
+    this.setOpen(false);
+    this.switcher.go(slug);
+  }
+
+  protected run(fn: () => void): void {
+    fn();
+    this.setOpen(false);
+  }
+
+  protected openDonor(r: IshLunaRecord): void {
+    const slug = this.ctx.slug();
+    this.setOpen(false);
+    void this.router.navigate(['/p', slug, 'doacoes'], { queryParams: { lead: r.leadId, q: r.leadId, p: 'max' } });
+  }
+
+  protected name(r: IshLunaRecord) {
+    return donorName(r);
+  }
+  protected money(r: IshLunaRecord) {
+    return r.amount ? formatMoney(Number(r.amount), r.currency) : '—';
+  }
+  protected date(r: IshLunaRecord) {
+    return formatWall(r.data, 'datetime');
+  }
+}
