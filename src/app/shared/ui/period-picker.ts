@@ -42,7 +42,7 @@ export interface PeriodValue {
               type="button"
               role="option"
               [attr.aria-selected]="value().period === opt.value"
-              class="hover:bg-muted focus-visible:bg-muted flex items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm outline-none"
+              class="hover:bg-muted focus-visible:bg-muted focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-foreground/50 flex items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm outline-none"
               (click)="choose(opt.value)"
             >
               <span class="flex-1">{{ opt.label }}</span>

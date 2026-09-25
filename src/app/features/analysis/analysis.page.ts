@@ -36,16 +36,16 @@ const NO_CAMPAIGN = '__sem__';
       description="Cada lead fica marcado com o navegador e o aparelho em que abriu o checkout; quando doa, é o mesmo lead. As taxas são conversão real, medida no banco."
     >
       <app-period-picker [value]="periodValue()" [exclude]="['today', 'yesterday']" (changed)="setPeriod($event)" />
-      @if (campaigns().length || hasNullCampaign()) {
+      @if (campaigns().length || hasNullCampaign() || camp()) {
         <label class="sr-only" for="an-camp">Campanha</label>
         <!-- [selected] em cada opção: o [value] no <select> chega antes das opções do @for e se perde. -->
-        <select id="an-camp" [class]="selectInline" (change)="setCampaign($any($event.target).value)">
+        <select id="an-camp" [class]="campaignSelect" [attr.title]="camp() || null" (change)="setCampaign($any($event.target).value)">
           <option value="" [selected]="!camp()">Todas as campanhas</option>
-          @if (hasNullCampaign()) {
-            <option [value]="noCampaign" [selected]="camp() === noCampaign">(Sem campanha)</option>
+          @if (hasNullCampaign() || camp() === noCampaign) {
+            <option [value]="noCampaign" [selected]="camp() === noCampaign">(Sem campanha){{ hasNullCampaign() ? '' : ' — sem leads no período' }}</option>
           }
-          @for (c of campaigns(); track c) {
-            <option [value]="c" [selected]="c === camp()">{{ c }}</option>
+          @for (c of campaignOptions(); track c) {
+            <option [value]="c" [selected]="c === camp()">{{ c }}{{ campaigns().includes(c) ? '' : ' — sem leads no período' }}</option>
           }
         </select>
       }
@@ -143,13 +143,20 @@ export class AnalysisPage {
   private readonly session = inject(SessionService);
   protected readonly ctx = inject(ProjectContext);
 
-  protected readonly selectInline = SELECT_INLINE_CLASS;
+  /** Nomes de campanha diferem no fim ("… | frio", "… | quente"): o select pode crescer. */
+  protected readonly campaignSelect = SELECT_INLINE_CLASS.replace('max-w-64', 'max-w-full sm:max-w-md');
   protected readonly noCampaign = NO_CAMPAIGN;
   protected readonly metrics = signal<UaMetrics | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal<ApiError | null>(null);
   protected readonly campaigns = signal<string[]>([]);
   protected readonly hasNullCampaign = signal(false);
+  /** A campanha do filtro sempre aparece, mesmo sem leads no período: senão o select mostra "Todas" com o filtro ativo. */
+  protected readonly campaignOptions = computed(() => {
+    const c = this.camp();
+    const list = this.campaigns();
+    return c && c !== NO_CAMPAIGN && !list.includes(c) ? [c, ...list] : list;
+  });
   protected readonly tab = linkedSignal(() => this.metrics()?.dimensions[0]?.key ?? 'browser');
 
   /** Padrão: últimos 30 dias (a amostra de um dia é pequena demais). */

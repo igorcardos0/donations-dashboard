@@ -38,7 +38,7 @@ export interface Option {
           <div class="flex items-center gap-2 border-b px-3">
             <ng-icon name="lucideSearch" class="text-muted-foreground" />
             <input
-              class="h-9 flex-1 bg-transparent text-sm outline-none"
+              class="placeholder:text-muted-foreground h-9 flex-1 bg-transparent text-sm outline-none"
               placeholder="Buscar…"
               [value]="query()"
               (input)="query.set($any($event.target).value)"
@@ -46,20 +46,21 @@ export interface Option {
             />
           </div>
         }
+        <!-- Estado fora do listbox: um listbox sem nenhuma option quebra o axe e o leitor de tela lê "lista vazia". -->
+        @if (loading()) {
+          <p class="text-muted-foreground flex items-center gap-2 px-3 py-3 text-sm" role="status">
+            <ng-icon name="lucideLoaderCircle" class="animate-spin" /> Carregando opções…
+          </p>
+        } @else if (!visible().length) {
+          <p class="text-muted-foreground px-3 py-3 text-sm" role="status">Nenhuma opção.</p>
+        } @else {
         <div class="max-h-72 overflow-y-auto p-1" role="listbox" [attr.aria-label]="label()" aria-multiselectable="true">
-          @if (loading()) {
-            <p class="text-muted-foreground flex items-center gap-2 px-2 py-3 text-sm">
-              <ng-icon name="lucideLoaderCircle" class="animate-spin" /> Carregando opções…
-            </p>
-          } @else if (!visible().length) {
-            <p class="text-muted-foreground px-2 py-3 text-sm">Nenhuma opção.</p>
-          }
           @for (opt of visible(); track opt.value) {
             <button
               type="button"
               role="option"
               [attr.aria-selected]="isSelected(opt.value)"
-              class="hover:bg-muted focus-visible:bg-muted flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm outline-none"
+              class="hover:bg-muted focus-visible:bg-muted focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-foreground/50 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm outline-none"
               (click)="toggle(opt.value)"
             >
               <span
@@ -81,6 +82,7 @@ export interface Option {
             </button>
           }
         </div>
+        }
         @if (value().length) {
           <div class="flex justify-end border-t p-1">
             <button hlmBtn variant="ghost" size="sm" type="button" (click)="changed.emit([])">Limpar seleção</button>

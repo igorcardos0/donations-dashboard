@@ -141,7 +141,7 @@ export class ManualRecordDialog {
             <label class="sr-only" [for]="'fe-l-' + f.id">Nome do campo</label>
             <input hlmInput [id]="'fe-l-' + f.id" class="h-8 min-w-40 flex-1" [value]="draftLabel()" (input)="draftLabel.set($any($event.target).value)" (keydown.enter)="saveEdit(f, $event)" />
             <label class="sr-only" [for]="'fe-t-' + f.id">Tipo</label>
-            <select [id]="'fe-t-' + f.id" [class]="selectClass + ' w-36'" (change)="draftType.set($any($event.target).value)">
+            <select [id]="'fe-t-' + f.id" [class]="narrowSelect" (change)="draftType.set($any($event.target).value)">
               @for (t of types; track t.value) {
                 <option [value]="t.value" [selected]="t.value === draftType()">{{ t.label }}</option>
               }
@@ -173,7 +173,7 @@ export class ManualRecordDialog {
       </label>
       <label class="flex flex-col gap-1.5 text-sm font-medium">
         Tipo
-        <select [class]="selectClass + ' w-36'" (change)="newType.set($any($event.target).value)">
+        <select [class]="narrowSelect" (change)="newType.set($any($event.target).value)">
           @for (t of types; track t.value) {
             <option [value]="t.value" [selected]="t.value === newType()">{{ t.label }}</option>
           }
@@ -192,7 +192,8 @@ export class ManualFieldsDialog {
   protected readonly ctx = injectBrnDialogContext<{ slug: string; fields: ManualField[] }>();
   private readonly api = inject(ModulesApi);
   private readonly confirm = inject(ConfirmService);
-  protected readonly selectClass = SELECT_CLASS;
+  /** Troca w-full por w-36 (somar as duas não funciona: no CSS gerado, .w-full vem depois). */
+  protected readonly narrowSelect = SELECT_CLASS.replace('w-full', 'w-36');
   protected readonly types = FIELD_TYPES;
   protected readonly typeLabel = fieldTypeLabel;
 

@@ -51,7 +51,7 @@ import { RecordsStore } from './records.store';
                 <input hlmInput inputmode="decimal" placeholder="sem limite" [value]="f().valueMax ?? ''" (change)="setMoney('valueMax', $any($event.target).value)" />
               </label>
             </div>
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid gap-3 sm:grid-cols-2">
               <div class="flex flex-col gap-1.5 text-sm">
                 Taxa de custos
                 <hlm-toggle-group type="single" variant="outline" size="sm" [value]="f().fee ?? ''" (valueChange)="set({ fee: $any($event) || null })">
@@ -117,16 +117,20 @@ import { RecordsStore } from './records.store';
             @if (!locks().includes('matchSource')) {
               <label class="flex flex-col gap-1.5 text-sm">
                 Como identificamos o pagamento
+                <!-- [selected] em cada opção: o [value] no <select> chega antes das opções do @for e se perde. -->
                 <select
                   class="border-input bg-background focus-visible:ring-ring/50 h-8 rounded-lg border px-2 text-sm outline-none focus-visible:ring-2 dark:bg-input/30"
-                  [value]="f().matchSource ?? ''"
+                  [attr.aria-describedby]="matchHint() ? 'f-match-hint' : null"
                   (change)="set({ matchSource: $any($event.target).value || null })"
                 >
-                  <option value="">Todas as formas</option>
+                  <option value="" [selected]="!f().matchSource">Todas as formas</option>
                   @for (o of matchOptions; track o.value) {
-                    <option [value]="o.value">{{ o.label }} — {{ o.hint }}</option>
+                    <option [value]="o.value" [selected]="o.value === f().matchSource">{{ o.label }}</option>
                   }
                 </select>
+                @if (matchHint(); as hint) {
+                  <span id="f-match-hint" class="text-muted-foreground text-xs">{{ hint }}</span>
+                }
               </label>
             }
             @if ((facets()?.countries?.length ?? 0) > 1 || f().countries.length) {
@@ -167,6 +171,8 @@ export class FiltersSheet {
   protected readonly locks = computed(() => this.store.viewDef().locks);
   protected readonly total = computed(() => new Intl.NumberFormat('pt-BR').format(this.store.total()));
   protected readonly matchOptions = MATCH_SOURCE_OPTIONS;
+  /** A explicação fica embaixo: dentro da opção, o texto longo era cortado no select fechado. */
+  protected readonly matchHint = computed(() => MATCH_SOURCE_OPTIONS.find((o) => o.value === this.f().matchSource)?.hint ?? null);
   protected readonly slash = (v: string) => `/${v}`;
   protected readonly gw = (v: string) => `${gatewayLabel(v)}${gatewayLabel(v) !== v ? ` · ${v}` : ''}`;
 

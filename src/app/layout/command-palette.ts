@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -12,7 +12,8 @@ import {
   lucideSun,
   lucideUser,
 } from '@ng-icons/lucide';
-import { HlmCommandImports } from '@spartan-ng/helm/command';
+import { BrnCommand } from '@spartan-ng/brain/command';
+import { HlmCommand, HlmCommandImports } from '@spartan-ng/helm/command';
 import { HlmKbd } from '@spartan-ng/helm/kbd';
 import { catchError, debounceTime, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import type { IshLunaRecord } from '@core/models';
@@ -44,7 +45,7 @@ import { NAV_ICONS } from './nav-icons';
       dialogContentClass="w-[min(36rem,calc(100vw-2rem))] sm:max-w-xl text-start"
     >
       <hlm-command [filter]="filter" [(search)]="search">
-        <hlm-command-input placeholder="Digite um comando, página ou nome/telefone/ID do doador…" />
+        <hlm-command-input placeholder="Buscar página, projeto ou doador…" />
         <div hlmCommandList class="max-h-[60vh] text-start">
           <!-- Estrutural (*hlmCommandEmptyState): só aparece quando nenhum item (página, projeto, ação ou doador) casa com a busca. -->
           <div *hlmCommandEmptyState hlmCommandEmpty>Nada encontrado.</div>
@@ -121,6 +122,9 @@ export class CommandPalette {
   private readonly switcher = inject(ProjectSwitch);
   private readonly records = inject(RecordsApi);
 
+  private readonly injector = inject(Injector);
+  private readonly command = viewChild(HlmCommand, { read: BrnCommand });
+
   protected readonly open = signal(false);
   protected readonly search = signal('');
   protected readonly projects = this.store.sorted;
@@ -155,6 +159,26 @@ export class CommandPalette {
     ),
     { initialValue: [] as IshLunaRecord[] },
   );
+
+  constructor() {
+    // Os doadores chegam depois da digitação (debounce + requisição), sem mudar a busca, e o
+    // BrnCommand só reposiciona o item ativo quando a busca muda. Sem isto, o ativo ficava num
+    // item escondido (ou já destruído) e o Enter executava esse item em vez de abrir o doador.
+    effect(() => {
+      const cmd = this.command();
+      if (!cmd) return;
+      const items = cmd.items();
+      untracked(() =>
+        afterNextRender(
+          () => {
+            const active = cmd.keyManager.activeItem;
+            if (!active || !items.includes(active) || !active.visible()) cmd.keyManager.setFirstItemActive();
+          },
+          { injector: this.injector },
+        ),
+      );
+    });
+  }
 
   /** Resultados de doador sempre aparecem (já vêm filtrados do backend). */
   protected readonly filter = (value: string, search: string) =>

@@ -39,7 +39,13 @@ import { RecordsStore } from './records.store';
         </div>
         <div class="max-h-80 overflow-y-auto p-1" cdkDropList (cdkDropListDropped)="drop($event)">
           @for (id of store.columns().order; track id; let i = $index) {
-            <div class="hover:bg-muted/60 group flex items-center gap-2 rounded-md px-2 py-1" cdkDrag cdkDragLockAxis="y">
+            <!-- A prévia do arrasto vai para o body sem fundo: sem cdkDragPreviewClass o texto se sobrepunha às linhas de baixo. -->
+            <div
+              class="hover:bg-muted/60 group flex items-center gap-2 rounded-md px-2 py-1"
+              cdkDrag
+              cdkDragLockAxis="y"
+              cdkDragPreviewClass="bg-popover text-popover-foreground rounded-md shadow-lg ring-1 ring-foreground/15"
+            >
               <ng-icon name="lucideGripVertical" cdkDragHandle class="text-muted-foreground cursor-grab" aria-hidden="true" />
               <label class="flex min-w-0 flex-1 items-center gap-2 text-sm">
                 <input type="checkbox" class="accent-primary size-4" [checked]="isVisible(id)" (change)="store.setVisible(id, $any($event.target).checked)" />

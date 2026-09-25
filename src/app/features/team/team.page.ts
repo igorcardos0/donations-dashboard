@@ -129,14 +129,12 @@ import { type AccessContext, UserAccessDialog, UserDialog, UserPasswordDialog } 
         }
         @if (session.isAdmin()) {
           <button hlmDropdownMenuItem [disabled]="u.isAdmin" (triggered)="access(u)">
-            <ng-icon name="lucideShieldCheck" />
-            <span class="flex flex-col">
-              <span>Permissões e projetos</span>
-              @if (u.isAdmin) {
-                <span class="text-muted-foreground text-xs">Administrador já tem acesso a tudo</span>
-              }
-            </span>
+            <ng-icon name="lucideShieldCheck" /> Permissões e projetos
           </button>
+          @if (u.isAdmin) {
+            <!-- Fora do item desabilitado (que fica com 50% de opacidade): é a única explicação e precisa ser legível. -->
+            <p class="text-muted-foreground px-1.5 pb-1 ps-7 text-xs">Administrador já tem acesso a tudo.</p>
+          }
         }
         @if (canResetOthers() && u.id !== me()?.id) {
           <button hlmDropdownMenuItem (triggered)="password(u)"><ng-icon name="lucideKeyRound" /> Redefinir senha</button>
