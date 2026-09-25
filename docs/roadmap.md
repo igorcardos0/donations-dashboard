@@ -84,7 +84,7 @@
 - [x] SQL validado (só leitura) no MariaDB 10.11 de produção; jest: mesmas 5 falhas pré-existentes do `main`, 11 testes novos passando.
 - [x] Deploy (`deploy.sh` rodou a migration antes do restart) e flags `stats`, `recordSort`, `modules`, `recordById`, `tokenUsage` ligadas no `config.json`.
 
-Pendências conhecidas para as próximas fases:
+Pendências conhecidas para as próximas fases (o levantamento completo do backend e as ideias de IA estão em [docs/futuro](futuro/README.md)):
 - Reordenar colunas arrastando o cabeçalho da tabela (hoje: pelo gerenciador de colunas).
 - **Para ligar no backend real** (ordem): doc 01 (login com token, logout, CORS com PATCH/PUT/DELETE) → doc 05 (`GET /funnels` com `registros.view`; `notas.*` no lugar do e-mail fixo) → doc 07 (PATCH de pixel, cascata de tokens) → docs 03, 04 e 06 (módulos, stats, orderBy) ligando as flags do `config.json`.
 - Demo (`build:demo`): o LCP do login fica em ~5 s no 4G simulado porque espera o mock (MSW + faker); não afeta produção.
