@@ -40,7 +40,8 @@ import { ProjectSwitch } from './project-switch';
         <hlm-command>
           <hlm-command-input placeholder="Buscar projeto…" />
           <div hlmCommandList class="max-h-80">
-            <div hlmCommandEmpty>Nenhum projeto encontrado.</div>
+            <!-- Estrutural (*hlmCommandEmptyState): só aparece quando a busca não acha nenhum item. -->
+            <div *hlmCommandEmptyState hlmCommandEmpty>Nenhum projeto encontrado.</div>
             <div hlmCommandGroup>
               <div hlmCommandGroupLabel>Ativos</div>
               @for (p of active(); track p.slug) {

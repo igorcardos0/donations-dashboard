@@ -161,6 +161,19 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
   }
+  /*
+   * Lista aberta dos <select> nativos. No Chrome (Windows/Linux) ela usa o fundo do
+   * <select>; no tema escuro esse fundo é quase transparente e a lista saía branca
+   * com texto branco. Cores sólidas do "popover" em cada opção resolvem nos dois temas.
+   */
+  select option,
+  select optgroup {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
+  }
+  select option:disabled {
+    color: var(--muted-foreground);
+  }
   /* Números alinhados em tabelas e eixos */
   .tabular {
     font-variant-numeric: tabular-nums;

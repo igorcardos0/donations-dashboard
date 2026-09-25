@@ -46,9 +46,8 @@ import { NAV_ICONS } from './nav-icons';
       <hlm-command [filter]="filter" [(search)]="search">
         <hlm-command-input placeholder="Digite um comando, página ou nome/telefone/ID do doador…" />
         <div hlmCommandList class="max-h-[60vh] text-start">
-          @if (!donors().length) {
-            <div hlmCommandEmpty>Nada encontrado.</div>
-          }
+          <!-- Estrutural (*hlmCommandEmptyState): só aparece quando nenhum item (página, projeto, ação ou doador) casa com a busca. -->
+          <div *hlmCommandEmptyState hlmCommandEmpty>Nada encontrado.</div>
 
           @if (donors().length) {
             <div hlmCommandGroup>
