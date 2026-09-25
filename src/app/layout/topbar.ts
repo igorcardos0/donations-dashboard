@@ -20,6 +20,8 @@ import { UserMenu } from './user-menu';
       'bg-background/85 supports-backdrop-filter:bg-background/70 sticky top-0 z-20 flex h-14 shrink-0 items-center gap-1 border-b px-2 backdrop-blur sm:gap-2 sm:px-4',
   },
   template: `
+    <!-- O texto acessível vem de srOnlyText (renderizado dentro do botão pelo componente). -->
+    <!-- eslint-disable-next-line @angular-eslint/template/elements-content -->
     <button hlmSidebarTrigger srOnlyText="Abrir ou recolher o menu" class="-ms-1"></button>
     <span class="bg-border mx-1 hidden h-5 w-px sm:block" aria-hidden="true"></span>
     @if (projects.items().length) {

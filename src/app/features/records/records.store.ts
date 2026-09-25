@@ -181,7 +181,7 @@ export class RecordsStore {
   });
 
   readonly canConfirmPayments = computed(
-    () => this.modules().manualPaymentConfirmation && this.session.canAny(['abrigos.view', 'registros.view']),
+    () => this.modules().manualPaymentConfirmation && this.session.can('registros.edit'),
   );
 
   // ---------- Ações de filtro ----------
@@ -220,7 +220,10 @@ export class RecordsStore {
     if (shift && this.lastClicked && ids.includes(this.lastClicked)) {
       const [a, b] = [ids.indexOf(this.lastClicked), ids.indexOf(leadId)].sort((x, y) => x - y);
       const select = !next.has(leadId);
-      for (const id of ids.slice(a, b + 1)) (select ? next.add(id) : next.delete(id));
+      for (const id of ids.slice(a, b + 1)) {
+        if (select) next.add(id);
+        else next.delete(id);
+      }
     } else if (next.has(leadId)) next.delete(leadId);
     else next.add(leadId);
     this.lastClicked = leadId;

@@ -363,6 +363,17 @@ export function periodSummary(f: RecordsFilters): string {
   return periodLabel(f.period);
 }
 
+/** Máximos do schema de /records/query no backend (acima disso: 422). */
+export const QUERY_LIST_LIMITS = {
+  campaignIn: 2000,
+  causeIn: 2000,
+  gatewayIn: 2000,
+  countryIn: 2000,
+  slugSegments: 200,
+  domainHosts: 200,
+  pixKeyIn: 50,
+} as const;
+
 function applyMulti(
   p: RecordsQueryParams,
   values: string[],
@@ -371,7 +382,7 @@ function applyMulti(
 ) {
   if (!values.length) return;
   const real = values.filter((v) => v !== NONE);
-  if (real.length) p[inKey] = real;
+  if (real.length) p[inKey] = real.slice(0, QUERY_LIST_LIMITS[inKey]);
   if (values.includes(NONE)) p[nullKey] = true;
 }
 
@@ -393,7 +404,7 @@ export function buildQueryParams(f: RecordsFilters, ctx: QueryContext): Omit<Rec
   if (f.paidTo) p.paidTo = f.paidTo;
 
   if (f.campaigns.length) {
-    p.campaignIn = ctx.campaignRaw;
+    p.campaignIn = ctx.campaignRaw.slice(0, QUERY_LIST_LIMITS.campaignIn);
     if (f.campaigns.includes(NONE)) p.campaignIncludeNull = true;
   }
   applyMulti(p, f.causes, 'causeIn', 'causeIncludeNull');

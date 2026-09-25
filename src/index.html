@@ -10,6 +10,16 @@
     <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/png" href="icons/icon-192.png" />
     <script>
+      // Busca o config.json já, em paralelo com o JS do app (runtime-config.ts usa esta promessa).
+      window.__sosConfig = fetch('config.json', { cache: 'no-store' })
+        .then(function (r) {
+          return r.ok ? r.json() : null;
+        })
+        .catch(function () {
+          return null;
+        });
+    </script>
+    <script>
       // Aplica o tema antes do primeiro paint para evitar o "flash" claro/escuro.
       (function () {
         try {
@@ -25,6 +35,11 @@
     </script>
   </head>
   <body>
-    <app-root></app-root>
+    <app-root>
+      <!-- Aparece até o Angular assumir (primeira pintura imediata). -->
+      <div class="bg-background text-muted-foreground flex min-h-dvh items-center justify-center text-sm">
+        <span class="flex items-center gap-2"><span class="bg-brand size-2.5 animate-pulse rounded-full motion-reduce:animate-none"></span>Carregando o painel…</span>
+      </div>
+    </app-root>
   </body>
 </html>

@@ -50,3 +50,12 @@ test('filtro por campanha vira chip removível', async ({ page }) => {
   await page.getByRole('button', { name: 'Remover filtro Campanha' }).click();
   await expect(page).not.toHaveURL(/camp=/);
 });
+
+test('gaveta aberta por link busca o registro direto (fora da página atual)', async ({ page }) => {
+  await login(page);
+  await page.goto('/p/patas-do-sol/doacoes?p=last7');
+  const last = page.locator('tbody tr[data-lead]').last();
+  const id = await last.getAttribute('data-lead');
+  await page.goto(`/p/patas-do-sol/doacoes?p=today&lead=${id}`);
+  await expect(page.getByRole('heading', { name: 'Jornada do doador' })).toBeVisible();
+});

@@ -41,7 +41,7 @@ export const SEED_USERS: MockUser[] = [
     lastLoginAt: '2026-09-21T13:02:00.000Z',
     createdAt: '2026-03-01T12:00:00.000Z',
     updatedAt: '2026-09-21T13:02:00.000Z',
-    permissions: ['abrigos.view', 'registros.view', 'manual.view', 'manual.create', 'manual.delete', 'app.view'],
+    permissions: ['abrigos.view', 'registros.view', 'registros.edit', 'manual.view', 'manual.create', 'manual.delete', 'app.view'],
     funnelIds: [1, 3],
   },
   {
@@ -81,9 +81,27 @@ export const PERMISSIONS_CATALOG: PermissionGroup[] = [
       { key: 'abrigos.create', label: 'Criar projetos' },
       { key: 'abrigos.edit', label: 'Editar projetos' },
       { key: 'abrigos.delete', label: 'Excluir projetos' },
+      { key: 'abrigos.secret', label: 'Revelar segredo do webhook' },
     ],
   },
-  { key: 'metricas', label: 'Análise', permissions: [{ key: 'metricas.view', label: 'Ver análise de conversão' }] },
+  {
+    key: 'registros',
+    label: 'Doações',
+    permissions: [
+      { key: 'registros.view', label: 'Ver doações' },
+      { key: 'registros.edit', label: 'Marcar pago, editar e enviar' },
+      { key: 'registros.delete', label: 'Excluir doações' },
+    ],
+  },
+  {
+    key: 'metricas',
+    label: 'Análise',
+    permissions: [
+      { key: 'metricas.view', label: 'Ver análise de conversão' },
+      { key: 'metricas.campanhas', label: 'Receita por campanha (API da régua de ROI)' },
+    ],
+  },
+  { key: 'api', label: 'API pública', permissions: [{ key: 'api.view', label: 'Dados agregados sem dados pessoais (token externo)' }] },
   {
     key: 'pixels',
     label: 'Pixels Meta',

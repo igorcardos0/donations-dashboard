@@ -46,3 +46,6 @@ Thumbs.db
 # Playwright
 /test-results
 /playwright-report
+
+.env.real.local
+/webhooks-nest-back/

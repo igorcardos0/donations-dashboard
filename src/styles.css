@@ -49,6 +49,8 @@
   --status-good-text: #006300;
   --status-warning: #fab219;
   --status-serious: #ec835a;
+  /* Versão para texto (4,5:1 sobre o fundo). */
+  --status-serious-text: #b3441a;
   --status-critical: #d03b3b;
   --radius: 0.625rem;
   --background: oklch(1 0 0);
@@ -62,10 +64,12 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  /* 0.51 (não 0.556 do shadcn): 4,5:1 também sobre --muted. */
+  --muted-foreground: oklch(0.51 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  /* Um pouco mais escuro que o shadcn: 4,5:1 no botão destrutivo (texto sobre fundo tingido). */
+  --destructive: oklch(0.52 0.22 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -100,6 +104,7 @@
   --chart-axis: #383835;
   --chart-muted: #898781;
   --status-good-text: #2fc02f;
+  --status-serious-text: #ec835a;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -142,6 +147,7 @@
   --color-status-good-text: var(--status-good-text);
   --color-status-warning: var(--status-warning);
   --color-status-serious: var(--status-serious);
+  --color-status-serious-text: var(--status-serious-text);
   --color-status-critical: var(--status-critical);
 }
 

@@ -31,15 +31,15 @@ import { RecordsStore } from './records.store';
           <section class="space-y-3">
             <h3 class="text-muted-foreground text-xs font-medium tracking-wide uppercase">Doação</h3>
             @if (!locks().includes('event')) {
-              <label class="flex flex-col gap-1.5 text-sm">
-                Status
+              <div class="flex flex-col gap-1.5 text-sm" role="group" aria-labelledby="fs-status">
+                <span id="fs-status">Status</span>
                 <hlm-toggle-group type="single" variant="outline" size="sm" [value]="f().event ?? ''" (valueChange)="set({ event: $any($event) || null })" class="w-full">
                   <button hlmToggleGroupItem value="" class="flex-1">Todos</button>
                   @for (ev of events(); track ev) {
                     <button hlmToggleGroupItem [value]="ev" class="flex-1">{{ ev === 'paid' ? 'Pagos' : ev === 'initiate_checkout' ? 'Pendentes' : ev }}</button>
                   }
                 </hlm-toggle-group>
-              </label>
+              </div>
             }
             <div class="grid grid-cols-2 gap-3">
               <label class="flex flex-col gap-1.5 text-sm">

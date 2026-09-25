@@ -16,7 +16,7 @@ export class Landing {
     const last = this.ctx.lastUsed();
     const project = items.find((p) => p.slug === last) ?? items.find((p) => p.isActive) ?? items[0];
     if (project) {
-      if (this.session.canAny(['abrigos.view', 'registros.view'])) return `/p/${project.slug}/visao-geral`;
+      if (this.session.can('registros.view')) return `/p/${project.slug}/visao-geral`;
       if (this.session.can('metricas.view')) return `/p/${project.slug}/analise`;
     }
     if (this.session.can('notas.view')) return '/notas';

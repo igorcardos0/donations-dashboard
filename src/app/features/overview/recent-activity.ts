@@ -34,7 +34,7 @@ import { HlmSkeleton } from '@spartan-ng/helm/skeleton';
               type="button"
               class="hover:bg-muted/60 focus-visible:bg-muted/60 flex w-full items-center gap-3 rounded-lg px-2 py-2 text-start outline-none"
               [class.row-flash]="fresh().has(r.leadId)"
-              (click)="select.emit(r)"
+              (click)="openRecord.emit(r)"
             >
               <span class="bg-status-good/12 text-status-good-text flex size-8 shrink-0 items-center justify-center rounded-full">
                 <ng-icon name="lucideCircleCheck" />
@@ -54,7 +54,7 @@ import { HlmSkeleton } from '@spartan-ng/helm/skeleton';
 })
 export class RecentActivity {
   readonly records = input<IshLunaRecord[] | undefined>(undefined);
-  readonly select = output<IshLunaRecord>();
+  readonly openRecord = output<IshLunaRecord>();
   private readonly live = inject(LiveService);
 
   protected readonly fresh = signal<Set<string>>(new Set());

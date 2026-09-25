@@ -43,4 +43,8 @@ export class ModulesApi {
   appRedirects(slug: string): Observable<{ total: number; records: AppRedirectRecord[] }> {
     return this.api.get(`/funnels/${slug}/app-redirects`);
   }
+
+  deleteAppRedirects(slug: string, cids: string[]): Observable<number> {
+    return this.api.post<{ deleted: number }>(`/funnels/${slug}/app-redirects/delete`, { cids }).pipe(map((r) => r.deleted));
+  }
 }

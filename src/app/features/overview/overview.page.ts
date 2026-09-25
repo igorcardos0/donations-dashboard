@@ -10,6 +10,7 @@ import { SessionService } from '@core/auth/session.service';
 import { RUNTIME_CONFIG } from '@core/config/runtime-config';
 import { ProjectContext } from '@core/project/project-context';
 import { liveQuery } from '@core/realtime/live-query';
+import { map } from 'rxjs';
 import { LiveService } from '@core/realtime/live.service';
 import { injectRecordsUrlState } from '@core/state/records-url-state';
 import { todaySp } from '@domain/dates';
@@ -125,7 +126,7 @@ const CARD = 'bg-card text-card-foreground ring-foreground/10 rounded-xl p-4 rin
           }
         </section>
         <section [class]="card" aria-label="Últimas doações">
-          <app-recent-activity [records]="feed.data()?.records" (select)="openRecord($event)" />
+          <app-recent-activity [records]="feed.data()?.records" (openRecord)="openRecord($event)" />
         </section>
       </div>
 
@@ -188,19 +189,27 @@ export class OverviewPage {
       this.api.query(p.slug, { page: 1, pageSize: 1, includeFunnel: true, includeFacets: false, dataFrom: p.dataFrom, dataTo: p.dataTo }),
   });
 
+  private readonly recordSort = inject(RUNTIME_CONFIG).features.recordSort;
+
+  /** Últimos pagos. Sem orderBy no backend (doc 06), pede mais e ordena por paidAt aqui. */
   protected readonly feed = liveQuery({
     params: this.base,
     fetch: (p) =>
-      this.api.query(p.slug, {
-        page: 1,
-        pageSize: 8,
-        event: 'paid',
-        orderBy: 'paidAt',
-        orderDir: 'desc',
-        includeFacets: false,
-        dataFrom: p.dataFrom,
-        dataTo: p.dataTo,
-      }),
+      this.api
+        .query(p.slug, {
+          page: 1,
+          pageSize: this.recordSort ? 8 : 40,
+          event: 'paid',
+          ...(this.recordSort ? { orderBy: 'paidAt' as const, orderDir: 'desc' as const } : {}),
+          includeFacets: false,
+          dataFrom: p.dataFrom,
+          dataTo: p.dataTo,
+        })
+        .pipe(
+          map((r) =>
+            this.recordSort ? r : { ...r, records: [...r.records].sort((a, b) => (b.paidAt ?? '').localeCompare(a.paidAt ?? '')).slice(0, 8) },
+          ),
+        ),
   });
 
   private readonly comparison = computed(() => {

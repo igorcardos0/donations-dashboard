@@ -27,14 +27,33 @@ E-mail, senha com mostrar/ocultar, "Permanecer conectado por 30 dias". Erros cla
 ## ✅ Projetos
 Cards com status, "Hoje" (arrecadado e doações), meio de pagamento, região e tipo, envios ativos e módulos. Busca e "Mostrar inativos".
 
-## 🧭 Configurações do projeto (F4)
-Seções com salvar por seção e aviso de alterações não salvas: Geral · Contato e site (BR/US/ES + termômetro com prévia) · Pagamentos (gateway em cards, URLs de webhook para copiar, segredo com "revelar", chaves Pix) · Rastreamento e envios (padrão do projeto → cards por cenário → por domínio → **por página**, com o selo "herdado de…" mostrando de onde vem cada valor; ao salvar por página, mostra o que será apagado) · Módulos · Avançado (excluir digitando o identificador).
+## ✅ Configurações do projeto
+Uma sub-rota por seção (`/p/:slug/configuracoes/geral`...), salvar por seção, barra "Alterações não salvas" e confirmação ao sair. Sem `abrigos.edit`, tudo fica somente leitura.
+- **Geral:** nome, ativo, região (Brasil/Exterior), tipo (só leitura), fuso da Utmify e conta InfoPago.
+- **Contato e site:** abas Brasil/EUA/Espanha (vazio nos EUA/Espanha = "Usa o do Brasil") e termômetro com prévia (valor de hoje do servidor; ao editar, o início do mês e a faixa).
+- **Pagamentos:** gateway em cards, URLs de webhook numeradas para copiar, segredo com "Revelar" e troca, chaves Pix InfoPago/Woovi, formulários GiveWP. Vindo do assistente (`?novo=1`), mostra o aviso do checklist.
+- **Rastreamento e envios:** chaves gerais Utmify/Meta, padrão do projeto e um card por cenário (Checkout, Pix direto, Pix direto Woovi, Cartão, Recorrente) com resumo do efetivo ("Produto na Utmify: SOS R$ {valor} Pix Direto") e "Personalizar" com o selo de origem em cada campo.
+- **Por domínio:** configuração do "Enviar" da conferência manual; sem herança (padrões fixos).
+- **Por página:** por domínio da página ("Qualquer domínio" + domínios); ao salvar, confirma o que será apagado e o que deixa de enviar.
+- **Módulos:** visões de campanha, conferência manual, registros manuais, atribuição do app.
+- **Avançado:** dados técnicos (chave, tabelas, TXID) e excluir digitando o identificador (`abrigos.delete`).
 
-## 🧭 Novo projeto (F4)
-Assistente: Básico → Pagamento → Rastreamento → Revisão; termina em Pagamentos com o checklist das URLs de webhook.
+## ✅ Novo projeto
+Assistente Básico → Pagamento → Rastreamento → Revisão (`/projetos/novo`). O identificador acompanha o nome até ser editado e é validado contra os projetos existentes. Ao criar, abre Pagamentos com as URLs de webhook.
 
-## 🧭 Análise (F6)
-Conversão por navegador/sistema/dispositivo/app; **Oportunidades** com confiança (confirmado/provável/pode ser acaso) e "Recuperável estimado".
+## ✅ Análise
+Período (padrão 30 dias) e campanha na URL; "Recalcular" ignora o cache de 5 min. Indicadores (leads, doações, conversão real sem bots e sem Pix direto, receita, tráfego identificável) e aviso do Pix direto. **Oportunidades**: um público por lead (origem × sistema), "Recuperável estimado" somável, comparação com o melhor navegador do mesmo sistema (ou com o resto do tráfego) e confiança *confirmado / provável / pode ser acaso*, com a ação sugerida. Abas Navegador · Dispositivo · Sistema · Versão do sistema · Aparelho com barra de conversão, "vs média", "poucos dados" e doações perdidas.
 
-## 🧭 Integrações, Equipe, Notas, Minha conta (F5)
-Tokens Utmify com "Usado por"; Pixels Meta com **simulador de roteamento** ("digite um utm_campaign → qual pixel recebe"); Equipe com matriz de permissões e acesso por projeto; Notas por permissão; Minha conta com troca de senha (gerador e medidor).
+## ✅ Registros manuais e Atribuição do app
+- **Manuais** (`/p/:slug/doacoes/manuais`): tabela com os campos do projeto, busca, período, totais dos campos de valor, inserir (máscaras de R$, CNPJ e WhatsApp; mesma validação do backend), excluir em lote, CSV e "Campos" (criar, renomear, tipo, obrigatório, reordenar, excluir).
+- **App** (`/p/:slug/doacoes/app`): redirect → doação, com resumo, filtros de status/plataforma/período/busca e exclusão em lote. Status "Doou (baixa confiança)" porque o casamento é por IP + aparelho.
+- Módulo desligado: estado vazio com atalho para Configurações → Módulos.
+
+## ✅ Integrações
+- **Tokens Utmify**: lista com status e "Usado por" (projeto e cenário, com link), criar/editar em diálogo e excluir avisando quem perde o vínculo.
+- **Pixels Meta**: "Como o evento escolhe o pixel", **simulador** (grupo + utm_campaign → quais pixels recebem), e por grupo: quem usa, "Para onde vai o evento", pixels com as condições (adicionar/remover), editar (grupo, ID, token, status) e excluir.
+
+## ✅ Equipe, Notas, Minha conta
+- **Equipe**: busca, "Mostrar inativos", menu por pessoa (Editar, Permissões e projetos, Redefinir senha, Excluir). Criar usuário já abre o acesso. Matriz de permissões por grupo (marca o grupo inteiro) e projetos visíveis.
+- **Notas**: lista com busca e editor ao lado (`?nota=`); leitura para quem só tem `notas.view`.
+- **Minha conta**: perfil e permissões, troca de senha (gerador, medidor), tema e validade da sessão.

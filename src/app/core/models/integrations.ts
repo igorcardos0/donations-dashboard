@@ -50,6 +50,13 @@ export type UtmifyToken = {
   updatedAt: string;
 };
 
+/** GET /utmify-tokens/:id/usage — abrigo e lugares (cenário, domínio, página). */
+export type TokenUsage = {
+  slug: string;
+  name: string;
+  places: string[];
+};
+
 export type CreateUtmifyTokenPayload = {
   label: string;
   token: string;

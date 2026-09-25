@@ -77,7 +77,7 @@ export interface PeriodValue {
                 números batem com o dashboard da Utmify.
               </p>
             </div>
-            <hlm-switch [checked]="utmifyActive()" (checkedChange)="toggleTz(!!$event)" ariaLabel="Dia no fuso da Utmify" />
+            <hlm-switch [checked]="utmifyActive()" (checkedChange)="toggleTz(!!$event)" aria-label="Dia no fuso da Utmify" />
           </div>
         }
       </hlm-popover-content>

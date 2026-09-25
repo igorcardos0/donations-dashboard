@@ -146,8 +146,8 @@ export class CommandPalette {
       distinctUntilChanged(),
       switchMap((term) => {
         const slug = this.ctx.slug();
-        if (term.length < 3 || !slug || !this.session.canAny(['abrigos.view', 'registros.view'])) return of([]);
-        return this.records.query(slug, { page: 1, pageSize: 5, search: term }).pipe(
+        if (term.length < 3 || !slug || !this.session.can('registros.view')) return of([]);
+        return this.records.query(slug, { page: 1, pageSize: 5, search: term, includeFacets: false }).pipe(
           map((r) => r.records),
           catchError(() => of([])),
           startWith([] as IshLunaRecord[]),
@@ -180,7 +180,7 @@ export class CommandPalette {
 
   protected switchTo(slug: string): void {
     this.setOpen(false);
-    this.switcher.go(slug);
+    void this.switcher.go(slug);
   }
 
   protected run(fn: () => void): void {

@@ -31,8 +31,14 @@ export function ok(body: Record<string, unknown> = {}, status = 200): Response {
   return HttpResponse.json({ ok: true, ...body }, { status });
 }
 
-export function fail(status: number, message: string): Response {
-  return HttpResponse.json({ ok: false, statusCode: status, message, error: STATUS_TEXT[status] ?? 'Error' }, { status });
+/** Erro no formato das exceções do backend: `{ok:false, error, message}` (sem statusCode). */
+export function fail(status: number, message: string, error?: string): Response {
+  return HttpResponse.json({ ok: false, error: error ?? (STATUS_TEXT[status] ?? 'Error').toUpperCase().replace(/ /g, '_'), message }, { status });
+}
+
+/** 422 do zod no backend: sem `message`, só `issues`. */
+export function failIssues(message: string, path: (string | number)[] = []): Response {
+  return HttpResponse.json({ ok: false, error: 'VALIDATION', issues: [{ path, message }] }, { status: 422 });
 }
 
 export function can(user: MockUser, keys: string | string[]): boolean {

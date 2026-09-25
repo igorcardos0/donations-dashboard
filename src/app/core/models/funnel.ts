@@ -146,7 +146,20 @@ export type Funnel = {
   updatedAt: string;
   /** [novo] Módulos por projeto (ver docs/backend/03-modulos-por-projeto.md). */
   modules?: ProjectModules | null;
+  /** Conta de anúncio da Meta ligada ao projeto (régua de ROI). */
+  metaAdAccountId?: string | null;
+  metaAdAccountLabel?: string | null;
 }
+
+/** Resumo do projeto que acompanha GET /funnels/:slug/records (funnels.service → FunnelSummary). */
+export type FunnelSummary = {
+  id: number;
+  slug: string;
+  name: string;
+  metaAdAccountId: string | null;
+  utmifyDashboardTimezone: number;
+  currency: string;
+};
 
 /** [novo] Módulos opcionais por projeto — substituem o hack MANUAL_FUNNEL_SLUG = 'daniel'. */
 export type ProjectModules = {
@@ -244,6 +257,7 @@ export type CreateFunnelPayload = {
   kind?: string;
   infopagoAccount?: string;
   webhookSecret: string | null;
+  webhookProvider?: 'infopago' | 'woovi' | 'iugu';
   utmifyEnabled?: boolean;
   utmifyDashboardTimezone?: number;
   capiEnabled?: boolean;

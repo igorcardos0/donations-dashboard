@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { type ActivatedRouteSnapshot, type CanActivateFn, type CanDeactivateFn, Router, type RouterStateSnapshot } from '@angular/router';
 import { toast } from '@spartan-ng/brain/sonner';
+import { type HasUnsavedChanges, UnsavedChanges } from '../state/unsaved-changes';
 import { ProjectsStore } from '../project/projects.store';
 import { ProjectContext } from '../project/project-context';
 import { SessionService } from './session.service';
@@ -49,9 +50,6 @@ export const landingGuard: CanActivateFn = async () => {
   return router.parseUrl(await landing.path());
 };
 
-export interface HasUnsavedChanges {
-  hasUnsavedChanges(): boolean;
-}
+export type { HasUnsavedChanges } from '../state/unsaved-changes';
 
-export const unsavedChangesGuard: CanDeactivateFn<HasUnsavedChanges> = (component) =>
-  !component?.hasUnsavedChanges?.() || confirm('Há alterações não salvas. Sair mesmo assim?');
+export const unsavedChangesGuard: CanDeactivateFn<HasUnsavedChanges> = (component) => inject(UnsavedChanges).confirmFor(component ?? null);

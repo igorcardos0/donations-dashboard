@@ -113,10 +113,10 @@ function seedSlugConfigs(): Record<string, Record<string, SlugConfig[]>> {
           productCode: '02',
         },
       ],
-      'doar.paws.example.org': [
+      doar: [
         {
           pageSlug: 'racao',
-          pageDomain: 'doar.paws.example.org',
+          pageDomain: 'doar',
           utmifyPlatform: null,
           utmifyEnabled: true,
           utmifyTokenId: null,
@@ -198,22 +198,32 @@ class MockDb {
     return this.state.settings;
   }
 
+  constructor() {
+    // Gravação pendente não pode se perder num recarregar logo depois de salvar.
+    globalThis.addEventListener?.('pagehide', () => this.flush());
+  }
+
   save(): void {
     if (this.saveTimer) clearTimeout(this.saveTimer);
-    this.saveTimer = setTimeout(() => {
+    this.saveTimer = setTimeout(() => this.flush(), 300);
+    this.listeners.forEach((l) => l());
+  }
+
+  private flush(): void {
+    if (!this.saveTimer) return;
+    clearTimeout(this.saveTimer);
+    this.saveTimer = null;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+    } catch {
+      // quota cheia: reduz os registros ao vivo e tenta de novo
+      for (const slug of Object.keys(this.state.liveSeeds)) this.state.liveSeeds[slug] = this.state.liveSeeds[slug].slice(-60);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
       } catch {
-        // quota cheia: reduz os registros ao vivo e tenta de novo
-        for (const slug of Object.keys(this.state.liveSeeds)) this.state.liveSeeds[slug] = this.state.liveSeeds[slug].slice(-60);
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
-        } catch {
-          /* desiste em silêncio */
-        }
+        /* desiste em silêncio */
       }
-    }, 300);
-    this.listeners.forEach((l) => l());
+    }
   }
 
   onChange(listener: () => void): () => void {
@@ -343,7 +353,8 @@ function generateAppRedirects(slug: string): AppRedirectRecord[] {
         ['desktop', 7],
       ] as const);
       const paid = chance(rng, 0.38);
-      const lowConfidence = paid && chance(rng, 0.25);
+      // Sorteio mantido só para não mudar a sequência determinística dos dados.
+      if (paid) chance(rng, 0.25);
       const paidAt = paid ? new Date(at.getTime() + intBetween(rng, 60, 1800) * 1000) : null;
       const amount = weighted(rng, [
         [2000, 25],
@@ -368,8 +379,9 @@ function generateAppRedirects(slug: string): AppRedirectRecord[] {
         donorName: paid ? pick(rng, names) : null,
         donorEmail: null,
         txid: paid ? `DANIEL${alnum(rng, 18, true)}` : null,
-        matchType: paid ? (lowConfidence ? 'ip+ua' : 'cid') : null,
-        confidence: paid ? (lowConfidence ? 'baixa' : 'alta') : null,
+        // O backend hoje casa só por IP + aparelho e grava sempre "fingerprint"/"low".
+        matchType: paid ? 'fingerprint' : null,
+        confidence: paid ? 'low' : null,
         data: at.toISOString(),
         updatedAt: (paidAt ?? at).toISOString(),
       });

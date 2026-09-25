@@ -30,7 +30,7 @@ Senha de todos: **`Demo@2026`**.
 - **Histórico determinístico:** cada dia de cada projeto é gerado com uma semente fixa (`slug|dia`). Recarregar a página mostra os mesmos registros.
 - **"Hoje" cresce sozinho:** os registros do dia têm horário. Só aparecem os que já passaram do relógio, e um checkout vira **pago** quando o relógio passa do `paidAt` dele. Os envios para Utmify/Meta aparecem alguns segundos depois.
 - **Simulador ao vivo:** a cada ~20 s cria um checkout novo (30% viram pagos em até 3 min), além de Pix diretos e parcelas. É o que faz o "Ao vivo" e o feed de doações se mexerem.
-- **Distribuições:** picos às 12h e às 20–22h; conversão de 18–28% com variação por navegador (o in-app do Facebook no Android converte menos); ~10% Pix direto; ~4% recorrência; ~40% cobrem a taxa de R$ 4,99; 3% de envios falhos.
+- **Distribuições:** picos às 12h e às 20–22h; conversão de 18–28% com variação por navegador (o in-app do Facebook no Android e o Chrome em Android 11 convertem menos — é o que a Análise aponta); ~10% Pix direto; ~4% recorrência; ~40% cobrem a taxa de R$ 4,99; 3% de envios falhos.
 - **Edições persistem:** marcar como pago, editar valor/telefone, excluir e configurações ficam em `localStorage['sosmock:v1']`.
 
 ## Painel "Simulador" (canto inferior esquerdo)
@@ -59,6 +59,7 @@ src/mocks/
   seed/               projetos, usuários, tokens, pixels, notas
   generator/          perfis por projeto, catálogos (navegadores, horários) e gerador de registros
   engine/records.ts   filtros, facetas, resumo, composição, "onde o Pix parou", série temporal
+  engine/ua-metrics.ts conversão por navegador/dispositivo e oportunidades (porta do backend)
   handlers/           rotas (auth, users, funnels, records, manuais, app, tokens, pixels, notas)
   simulator.ts        doações ao vivo
   devtools/           painel "Simulador"

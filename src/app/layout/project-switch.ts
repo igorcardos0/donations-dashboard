@@ -2,6 +2,7 @@ import { Service, inject } from '@angular/core';
 import { type Params, Router } from '@angular/router';
 import { toast } from '@spartan-ng/brain/sonner';
 import { ProjectsStore } from '@core/project/projects.store';
+import { UnsavedChanges } from '@core/state/unsaved-changes';
 import { resolveModules } from '@domain/project-modules';
 import { PORTABLE_KEYS, URL_KEYS } from '@domain/records-filters';
 
@@ -15,8 +16,11 @@ const PORTABLE_URL_KEYS = new Set<string>(PORTABLE_KEYS.map((k) => URL_KEYS[k]))
 export class ProjectSwitch {
   private readonly router = inject(Router);
   private readonly store = inject(ProjectsStore);
+  private readonly unsaved = inject(UnsavedChanges);
 
-  go(slug: string): void {
+  async go(slug: string): Promise<void> {
+    // Mesma rota com outro :slug não passa pelo guard de saída: pergunta aqui.
+    if (!(await this.unsaved.confirmLeave())) return;
     const tree = this.router.parseUrl(this.router.url);
     const segments = tree.root.children['primary']?.segments.map((s) => s.path) ?? [];
     let path: string[];
@@ -42,8 +46,11 @@ export class ProjectSwitch {
       const standardOnly = ['pendentes', 'pix-direto', 'recorrentes'].includes(v);
       if ((splitOnly && !split) || (standardOnly && split)) delete kept[URL_KEYS.view];
     }
-    void this.router.navigate(['/', ...path], { queryParams: kept }).then(() => {
-      if (dropped) toast.info('Filtros específicos do projeto anterior foram limpos.');
-    });
+    await this.router
+      .navigate(['/', ...path], { queryParams: kept })
+      .then(() => {
+        if (dropped) toast.info('Filtros específicos do projeto anterior foram limpos.');
+      })
+      .finally(() => this.unsaved.reset());
   }
 }

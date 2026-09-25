@@ -11,11 +11,11 @@ const READONLY: (keyof Funnel)[] = ['id', 'slug', 'funnelKey', 'icTableName', 'w
 
 export const funnelHandlers = () => [
   route('get', '/funnels', { perm: ['abrigos.view', 'registros.view'] }, ({ user }) => ok({ funnels: visibleFunnels(user) })),
-  route('get', '/metrics/funnels', { perm: 'metricas.view' }, ({ user }) =>
+  route('get', '/metrics/funnels', { perm: ['metricas.view', 'metricas.campanhas'] }, ({ user }) =>
     ok({ funnels: visibleFunnels(user).map((f) => ({ slug: f.slug, name: f.name })) }),
   ),
-  route('get', '/funnels/:slug', { perm: ['abrigos.view', 'registros.view'], scope: 'slug' }, ({ funnel }) => ok({ funnel })),
-  route('get', '/funnels/:id/secret', { perm: 'abrigos.edit', scope: 'id' }, ({ funnel }) =>
+  route('get', '/funnels/:slug', { perm: 'abrigos.view', scope: 'slug' }, ({ funnel }) => ok({ funnel })),
+  route('get', '/funnels/:id/secret', { perm: 'abrigos.secret', scope: 'id' }, ({ funnel }) =>
     ok({ webhookSecret: db.state.secrets[funnel.id] ?? null }),
   ),
   route('post', '/funnels', { perm: 'abrigos.create' }, ({ body }) => {

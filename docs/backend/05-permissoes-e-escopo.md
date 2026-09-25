@@ -18,13 +18,17 @@ Sem nenhuma das duas permissões, o front já cai para `GET /metrics/funnels` (q
 - `/panel-notes` GET exige `notas.view`; POST/PATCH/DELETE exigem `notas.edit`.
 - Migração: dar as duas permissões ao usuário do e-mail que tem acesso hoje.
 
-## 3. Confirmar as permissões dos endpoints de registros
+## 3. Permissões dos endpoints de registros — ✅ conferido (set/2026)
 
-O Next não deixa explícito o que o backend exige em `/funnels/:slug/records/*`. O mock supõe `abrigos.view` **ou** `registros.view`, mais o escopo do projeto. Confirmar e, se for diferente, ajustar `docs/mock/permissoes.md` e o mock (`src/mocks/handlers/records.ts`).
+O backend exige `registros.view` para ler (query, facets, GET records), `registros.edit` para marcar pago, editar e enviar, e `registros.delete` para excluir — mais o escopo do projeto. O front e o mock já seguem isso (`abrigos.view` sozinho não abre Doações).
 
-## 4. Excluir registros (decisão)
+## 4. Excluir registros — ✅ respondido
 
-`POST /records/delete` apaga também os payloads de webhook e hoje não tem gate específico na UI. Decidir se passa a exigir `abrigos.delete` (sugestão) ou uma nova `registros.delete`. O novo painel já pede confirmação e, acima de 20 registros, exige digitar o identificador do projeto.
+`POST /records/delete` exige `registros.delete`. O botão "Excluir" em lote só aparece com essa permissão; o painel pede confirmação e, acima de 20 registros, exige digitar o identificador do projeto.
+
+## 6. Seletores de token e pixel nas Configurações (decisão pendente)
+
+`GET /utmify-tokens` e `GET /fb-pixel-routes` exigem `tokens.view` / `pixels.view`. Quem edita projetos (`abrigos.edit`) sem essas permissões vê os seletores vazios (o valor salvo continua, aparece como "token #id"). Opções: aceitar também `abrigos.edit` nas listagens (sugestão, só leitura dos apelidos/previews) ou dar `tokens.view`/`pixels.view` a quem configura projetos.
 
 ## 5. Escopo `funnelIds`
 

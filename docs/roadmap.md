@@ -3,13 +3,13 @@
 | Fase | Conteúdo | Estado |
 |---|---|---|
 | F0 | Fundação: Node via nvm, Angular 22, Tailwind v4, Spartan, libs, configs `development/real/demo/production`, tema e fontes | ✅ |
-| F1 | Backend simulado: dados, engine, handlers, simulador, painel | ✅ (métricas de UA ficam para F6) |
+| F1 | Backend simulado: dados, engine, handlers, simulador, painel | ✅ |
 | F2 | Core e shell: API, sessão, guards, permissões, projetos, tempo real, URL, login, menu, topo | ✅ |
 | **F3** | **Marco "demo navegável": Visão geral, Doações e lista de Projetos** | ✅ — **parada para validação** |
-| F4 | Configurações do projeto (todas as seções, herança visível, por domínio/página) e assistente de novo projeto | próximo |
-| F5 | Integrações (Tokens Utmify, Pixels Meta com simulador), Equipe, Notas, Minha conta | |
-| F6 | Registros manuais, Atribuição do app, Análise/Oportunidades | |
-| F7 | Endurecimento: auditoria de acessibilidade, performance, conexão real via `start:real`, contrato contra o backend real | |
+| F4 | Configurações do projeto (todas as seções, herança visível, por domínio/página) e assistente de novo projeto | ✅ |
+| F5 | Integrações (Tokens Utmify, Pixels Meta com simulador), Equipe, Notas, Minha conta | ✅ |
+| F6 | Registros manuais, Atribuição do app, Análise/Oportunidades | ✅ |
+| F7 | Endurecimento: auditoria de acessibilidade, performance, conexão real via `start:real`, contrato contra o backend real | ✅ (a virada depende do backend: docs 01, 03–07) |
 
 ## Critérios de aceite do F3 (verificados)
 
@@ -24,7 +24,55 @@
 - [x] Bundle de produção sem MSW/faker (144 kB transferidos no carregamento inicial).
 - [x] `npm test` (39 testes) e `npm run e2e` (11 testes) passando.
 
+## Critérios de aceite do F4 (verificados)
+
+- [x] `/p/:slug/configuracoes/<seção>`: Geral, Contato e site, Pagamentos, Rastreamento e envios (+ Por domínio, Por página), Módulos, Avançado — seção na URL.
+- [x] Salvar por seção (PATCH só com o que mudou), barra "Alterações não salvas" e confirmação ao sair ou trocar de seção.
+- [x] Herança visível: campo vazio mostra o valor efetivo e a origem ("Herdado do Projeto", "Herdado de Checkout", "Padrão"), recalculada ao digitar.
+- [x] Por página: antes de salvar, lista o que será apagado e as páginas que deixam de enviar.
+- [x] Pagamentos: URLs de webhook para copiar, segredo com "Revelar", chaves Pix; termômetro com prévia.
+- [x] Sem `abrigos.edit`: somente leitura. Excluir só com `abrigos.delete`, digitando o identificador.
+- [x] Assistente Básico → Pagamento → Rastreamento → Revisão; identificador repetido é barrado; termina em Pagamentos com o checklist.
+- [x] `npm test` (52 testes) e `npm run e2e` (18 testes) passando; 390 px sem rolagem horizontal.
+
+## Critérios de aceite do F5 (verificados)
+
+- [x] Tokens Utmify: lista com "Usado por" (projeto + cenário), criar/editar em diálogo (token vazio mantém o atual), excluir avisando quem perde o vínculo.
+- [x] Pixels Meta: grupos → pixels → condições; "Para onde vai o evento" por grupo; **simulador** com o mesmo algoritmo do CAPI; editar pixel mantém as palavras-chave (contorno do bug do doc backend 07).
+- [x] Equipe: busca, inativos, criar (já abre Permissões e projetos), editar, redefinir senha, excluir; matriz de permissões com marcar o grupo inteiro; proteção do último admin.
+- [x] Notas: lista + editor (`?nota=`), criar/editar/excluir, somente leitura sem `notas.edit`.
+- [x] Minha conta: perfil, troca de senha com gerador e medidor, tema, validade da sessão.
+
+## Critérios de aceite do F6 (verificados)
+
+- [x] Análise (`/p/:slug/analise`): indicadores, **Oportunidades** (recuperável somável, comparação com o melhor par do mesmo sistema, confiança confirmado/provável/pode ser acaso, ação sugerida) e tabelas por navegador, dispositivo, sistema, versão e aparelho; período e campanha na URL; "Recalcular" ignora o cache de 5 min. O mock reproduz o cálculo do backend (`src/mocks/engine/ua-metrics.ts`, com testes).
+- [x] Registros manuais: tabela com os campos do projeto, busca e período, totais dos campos de valor, inserir com máscara e a mesma validação do backend, excluir em lote, exportar CSV, gerenciar campos (inclui reordenar).
+- [x] Atribuição do app: resumo, filtros (status, plataforma, período, busca), excluir em lote (`app.delete`).
+- [x] Módulo desligado mostra o caminho para ligá-lo.
+- [x] `npm test` (69 testes) e `npm run e2e` (28 testes) passando; 390 px sem rolagem horizontal.
+
+## Critérios de aceite do F7 (verificados)
+
+- [x] **Acessibilidade:** axe WCAG 2.1 A/AA sem violações em todas as telas, nos dois temas e com os diálogos abertos (`e2e/a11y.spec.ts`); Lighthouse 100. Corrigidos: contraste de `--muted-foreground`, `--destructive` e do texto laranja; rótulo do identificador; links que dependiam só de cor; botão do menu anunciado em inglês ("Toggle Sidebar"); rótulo envolvendo um grupo de botões; card de projeto com clique só de mouse.
+- [x] **Lint:** angular-eslint com as regras de acessibilidade de template; `npm run lint` limpo.
+- [x] **Desempenho (build de produção, Lighthouse mobile):** 90 — FCP 2,1 s, LCP 3,2 s, CLS 0, TBT 130 ms; 171 kB transferidos no carregamento inicial. Tela de carregamento no `index.html`, `config.json` buscado antes do JS, logo em WebP no tamanho de uso com `NgOptimizedImage` (44 → 10 kB), mock subindo em paralelo com o Angular no demo.
+- [x] **Contrato com o backend real** conferido no código (controllers/guards/schemas): permissões de Doações (`registros.view/edit/delete`), `abrigos.secret`, `abrigos.edit` para as configs por domínio/página, formato dos erros (422 com `issues`), subdomínio em `page-domains`, `dispatch` exigindo config do domínio, `includeFacets` padrão ligado, `pageSize` ≤ 200 e limites das listas. Front e mock ajustados; `features.{stats,recordSort,modules}` desligados no `config.json` até o backend ter os recursos.
+- [x] **Conexão real:** `npm run contract` (só leitura) para rodar contra o backend com um token. Não foi rodado aqui: não há banco local e o `.env` do backend aponta para dados reais.
+- [x] Trocar de projeto com alterações não salvas pergunta antes (registro central `UnsavedChanges`).
+- [x] `npm test` (72), `npm run e2e` (32, com a auditoria axe) e `npm run lint` passando.
+
+## Backend — recursos visuais (branch `feat/painel-novo-visual` do webhooks-nest-back, ainda sem deploy)
+
+- [x] `modules` no projeto (coluna `VARCHAR(255) NULL`, migration aditiva `20260925120000_add_funnel_modules`); manuais/app liberados por ele; NULL = legado do "daniel".
+- [x] `POST /funnels/:slug/records/stats` (série por hora/dia com zeros, ranking por campanha/gateway/domínio/página).
+- [x] `orderBy`/`orderDir` em `/records/query` (sem os campos, SQL idêntico ao de antes).
+- [x] `GET /funnels/:slug/records/:leadId` e `GET /utmify-tokens/:id/usage`.
+- [x] SQL validado (só leitura) no MariaDB 10.11 de produção; jest: mesmas 5 falhas pré-existentes do `main`, 11 testes novos passando.
+- [ ] Deploy (`deploy.sh` roda a migration antes do restart) e depois ligar `stats`, `recordSort`, `modules`, `recordById`, `tokenUsage` no `config.json`.
+
 Pendências conhecidas para as próximas fases:
-- Lint (angular-eslint) ainda não configurado.
-- Auditoria Lighthouse formal de acessibilidade (F7).
 - Reordenar colunas arrastando o cabeçalho da tabela (hoje: pelo gerenciador de colunas).
+- **Para ligar no backend real** (ordem): doc 01 (login com token, logout, CORS com PATCH/PUT/DELETE) → doc 05 (`GET /funnels` com `registros.view`; `notas.*` no lugar do e-mail fixo) → doc 07 (PATCH de pixel, cascata de tokens) → docs 03, 04 e 06 (módulos, stats, orderBy) ligando as flags do `config.json`.
+- Demo (`build:demo`): o LCP do login fica em ~5 s no 4G simulado porque espera o mock (MSW + faker); não afeta produção.
+- Bugs e lacunas do backend encontrados no F5/F6: ver [doc backend 07](backend/07-integracoes-e-modulos.md).
+- `firstNameFallback*` (exceto o liga/desliga) e `transfeeraPixKey`/`wooviPixKey` (chave única) não têm tela: o backend não usa mais.

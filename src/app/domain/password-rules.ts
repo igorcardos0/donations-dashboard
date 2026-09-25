@@ -37,7 +37,7 @@ export function passwordStrengthLabel(score: number): string {
 function randomInt(maxExclusive: number): number {
   const buf = new Uint32Array(1);
   const limit = Math.floor(0xffffffff / maxExclusive) * maxExclusive;
-  let value = 0;
+  let value: number;
   do {
     globalThis.crypto.getRandomValues(buf);
     value = buf[0];

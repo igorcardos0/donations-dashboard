@@ -157,6 +157,9 @@ export const RECORD_FIELD_COVERAGE = {
   integrationId: 'integrationId',
   funnelEvents: 'jornada',
   feeCovered: 'feeCovered',
+  // Mesmos instantes de data/paidAt, em UTC real: exibidos nas colunas deles.
+  dataUtc: 'data',
+  paidAtUtc: 'paidAt',
 } as const satisfies Record<keyof IshLunaRecord, string>;
 
 export function pageLabel(r: IshLunaRecord): string {

@@ -15,7 +15,7 @@ export function projectNav(modules: ProjectModules): NavItem[] {
     label: 'Doações',
     icon: 'lucideHandCoins',
     path: 'doacoes',
-    anyOf: ['abrigos.view', 'registros.view'],
+    anyOf: ['registros.view'],
     exact: true,
     children: [
       ...(modules.manualRecords ? [{ label: 'Registros manuais', icon: 'lucideFileText', path: 'doacoes/manuais', anyOf: ['manual.view'] }] : []),
@@ -23,7 +23,7 @@ export function projectNav(modules: ProjectModules): NavItem[] {
     ],
   };
   return [
-    { label: 'Visão geral', icon: 'lucideLayoutDashboard', path: 'visao-geral', anyOf: ['abrigos.view', 'registros.view'] },
+    { label: 'Visão geral', icon: 'lucideLayoutDashboard', path: 'visao-geral', anyOf: ['registros.view'] },
     donations,
     { label: 'Análise', icon: 'lucideChartLine', path: 'analise', anyOf: ['metricas.view'] },
     { label: 'Configurações', icon: 'lucideSettings', path: 'configuracoes', anyOf: ['abrigos.view'] },

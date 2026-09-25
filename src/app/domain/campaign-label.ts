@@ -5,7 +5,7 @@
  */
 export function campaignLabel(raw: string | null | undefined): string | null {
   if (!raw) return null;
-  let value = raw;
+  let value: string;
   try {
     value = decodeURIComponent(raw.replace(/\+/g, ' '));
   } catch {

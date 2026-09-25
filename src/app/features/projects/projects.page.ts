@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideArrowRight, lucideCircleCheck, lucideCircleMinus, lucidePlus, lucideSearch, lucideSettings } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
@@ -11,7 +11,7 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import type { Funnel, RecordsSummary } from '@core/models';
 import { RecordsApi } from '@core/api-services/records.api';
 import { SessionService } from '@core/auth/session.service';
-import { type ProjectItem, ProjectsStore } from '@core/project/projects.store';
+import { ProjectsStore } from '@core/project/projects.store';
 import { todaySp } from '@domain/dates';
 import { formatInt, formatMoney } from '@domain/money';
 import { resolveModules } from '@domain/project-modules';
@@ -50,7 +50,7 @@ const PROVIDER_LABELS: Record<string, string> = {
         />
       </div>
       <label class="text-muted-foreground flex items-center gap-2 text-sm">
-        <hlm-switch [checked]="showInactive()" (checkedChange)="showInactive.set(!!$event)" ariaLabel="Mostrar inativos" />
+        <hlm-switch [checked]="showInactive()" (checkedChange)="showInactive.set(!!$event)" aria-label="Mostrar inativos" />
         Mostrar inativos ({{ inactiveCount() }})
       </label>
     </div>
@@ -71,14 +71,13 @@ const PROVIDER_LABELS: Record<string, string> = {
       <ul class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         @for (p of visible(); track p.slug) {
           <li
-            class="bg-card text-card-foreground ring-foreground/10 hover:ring-foreground/25 group relative flex cursor-pointer flex-col gap-4 rounded-xl p-5 ring-1 transition-shadow"
+            class="bg-card text-card-foreground ring-foreground/10 hover:ring-foreground/25 group relative flex flex-col gap-4 rounded-xl p-5 ring-1 transition-shadow"
             [class.opacity-70]="!p.isActive"
-            (click)="open(p)"
           >
             <div class="flex items-start gap-3">
               <span class="bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg text-sm font-semibold">{{ initials(p.name) }}</span>
               <div class="min-w-0 flex-1">
-                <a class="block truncate font-medium outline-none after:absolute after:inset-0 focus-visible:underline" [routerLink]="['/p', p.slug, 'visao-geral']" (click)="$event.stopPropagation()">{{ p.name }}</a>
+                <a class="block truncate font-medium outline-none after:absolute after:inset-0 focus-visible:underline" [routerLink]="['/p', p.slug, 'visao-geral']">{{ p.name }}</a>
                 <p class="text-muted-foreground truncate font-mono text-xs">{{ p.slug }}</p>
               </div>
               <span
@@ -124,9 +123,9 @@ const PROVIDER_LABELS: Record<string, string> = {
             }
 
             <div class="relative z-10 mt-auto flex gap-2 border-t pt-3">
-              <a hlmBtn variant="outline" size="sm" [routerLink]="['/p', p.slug, 'doacoes']" (click)="$event.stopPropagation()">Doações</a>
+              <a hlmBtn variant="outline" size="sm" [routerLink]="['/p', p.slug, 'doacoes']">Doações</a>
               @if (session.can('abrigos.view')) {
-                <a hlmBtn variant="ghost" size="sm" [routerLink]="['/p', p.slug, 'configuracoes']" (click)="$event.stopPropagation()">
+                <a hlmBtn variant="ghost" size="sm" [routerLink]="['/p', p.slug, 'configuracoes']">
                   <ng-icon name="lucideSettings" /> Configurar
                 </a>
               }
@@ -142,7 +141,6 @@ export class ProjectsPage {
   protected readonly store = inject(ProjectsStore);
   protected readonly session = inject(SessionService);
   private readonly api = inject(RecordsApi);
-  private readonly router = inject(Router);
 
   protected readonly query = signal('');
   protected readonly showInactive = signal(false);
@@ -173,10 +171,6 @@ export class ProjectsPage {
       }),
     ),
   );
-
-  protected open(p: ProjectItem): void {
-    void this.router.navigate(['/p', p.slug, 'visao-geral']);
-  }
 
   protected initials(name: string): string {
     return name

@@ -6,6 +6,9 @@ import type { RuntimeConfig } from './runtime-config';
  * angular.json este arquivo é trocado por mock-bootstrap.noop.ts, então msw e
  * faker nem entram no bundle.
  */
+/** Este build tem o backend simulado (o arquivo .noop troca para false). */
+export const MOCK_BUILD = true;
+
 export interface MockHandle {
   afterBootstrap(appRef: ApplicationRef): void;
 }

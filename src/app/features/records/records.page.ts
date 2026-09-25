@@ -215,7 +215,9 @@ import { PAGE_SIZE, RecordsStore } from './records.store';
       >
         <span class="flex-1 text-sm font-medium">{{ store.selection().size }} selecionado{{ store.selection().size > 1 ? 's' : '' }}</span>
         <button hlmBtn variant="ghost" size="sm" type="button" (click)="actions.export('selected', 'visible')"><ng-icon name="lucideDownload" /> Exportar</button>
-        <button hlmBtn variant="destructive" size="sm" type="button" (click)="actions.deleteSelected()"><ng-icon name="lucideTrash2" /> Excluir</button>
+        @if (session.can('registros.delete')) {
+          <button hlmBtn variant="destructive" size="sm" type="button" (click)="actions.deleteSelected()"><ng-icon name="lucideTrash2" /> Excluir</button>
+        }
         <button hlmBtn variant="ghost" size="icon-sm" type="button" aria-label="Limpar seleção" (click)="store.clearSelection()"><ng-icon name="lucideX" /></button>
       </div>
     }

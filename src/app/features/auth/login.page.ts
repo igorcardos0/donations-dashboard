@@ -1,3 +1,4 @@
+import { NgOptimizedImage } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -20,13 +21,13 @@ const DEMO_USERS = [
 
 @Component({
   selector: 'app-login-page',
-  imports: [HlmButton, HlmCheckbox, HlmInput, HlmLabel, NgIcon],
+  imports: [HlmButton, HlmCheckbox, HlmInput, HlmLabel, NgIcon, NgOptimizedImage],
   providers: [provideIcons({ lucideMail, lucideLock, lucideEye, lucideEyeOff, lucideLoaderCircle })],
   host: { class: 'bg-muted/40 flex min-h-svh items-center justify-center p-4' },
   template: `
     <div class="w-full max-w-sm">
       <div class="mb-6 flex flex-col items-center gap-3 text-center">
-        <img src="lusa-logo.png" alt="Lusa" width="150" height="50" class="h-11 w-auto" />
+        <img ngSrc="lusa-logo.webp" alt="Lusa" width="131" height="44" priority class="h-11 w-auto" />
         <div>
           <h1 class="text-xl font-semibold tracking-tight">Entrar no Painel SOS</h1>
           <p class="text-muted-foreground text-sm">Doações, campanhas e integrações</p>

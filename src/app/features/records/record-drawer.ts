@@ -7,6 +7,7 @@ import { HlmSkeleton } from '@spartan-ng/helm/skeleton';
 import { firstValueFrom } from 'rxjs';
 import type { IshLunaRecord } from '@core/models';
 import { RecordsApi } from '@core/api-services/records.api';
+import { RUNTIME_CONFIG } from '@core/config/runtime-config';
 import { ProjectContext } from '@core/project/project-context';
 import { LiveService } from '@core/realtime/live.service';
 import { campaignLabel } from '@domain/campaign-label';
@@ -165,6 +166,7 @@ export class RecordDrawer {
   protected readonly store = inject(RecordsStore);
   private readonly actions = inject(RecordsActions);
   private readonly api = inject(RecordsApi);
+  private readonly recordById = inject(RUNTIME_CONFIG).features.recordById;
   private readonly ctx = inject(ProjectContext);
   private readonly live = inject(LiveService);
   readonly closed = output<void>();
@@ -194,8 +196,12 @@ export class RecordDrawer {
   private async fetch(slug: string, id: string): Promise<void> {
     this.loading.set(true);
     try {
-      const res = await firstValueFrom(this.api.query(slug, { page: 1, pageSize: 5, search: id, includeFacets: false }));
-      this.fetched.set(res.records.find((r) => r.leadId === id) ?? null);
+      if (this.recordById) {
+        this.fetched.set(await firstValueFrom(this.api.get(slug, id)));
+      } else {
+        const res = await firstValueFrom(this.api.query(slug, { page: 1, pageSize: 5, search: id, includeFacets: false }));
+        this.fetched.set(res.records.find((r) => r.leadId === id) ?? null);
+      }
     } catch {
       this.fetched.set(null);
     } finally {

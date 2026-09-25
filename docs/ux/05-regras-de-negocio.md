@@ -25,3 +25,14 @@ Tudo em `src/app/domain/` (TypeScript puro, com testes em `*.spec.ts`).
 | Senha | `lib/password.ts` | `password-rules.ts` | Mínimo 6, minúscula, maiúscula, número e símbolo |
 | Redirect seguro pós-login | `session.ts:124` | `core/auth/safe-redirect.ts` | Só caminhos internos |
 | Módulos | `MANUAL_FUNNEL_SLUG` | `project-modules.ts` | Por projeto; fallback para "daniel" (doc backend 03) |
+| Identificador e chaves | `abrigos-manager.tsx:937` + schema do backend | `project-settings.ts` | `slugify`, chave interna `PATAS_DO_SOL`, marcador do TXID (6 letras), texto vazio → `null`, chaves Pix uma por linha |
+| URLs de webhook | `:946`, `:3749` | `project-settings.ts → webhookUrls` | InfoPago `/api/wh/infopago/direct/:slug`; Woovi `/api/wh/woovi/direct`; Iugu; GiveWP; base = `webhookPublicBaseUrl` |
+| Herança dos envios | `dynamic-funnels.service.ts` (resolve*Config) | `tracking.ts → resolveScenario` | Pix direto/Woovi: pixel do Checkout, resto do projeto; Cartão: tudo do Pix direto; Recorrente: do Checkout, sufixo "Pix Recorrente"; padrões fixos: plataforma = nome, produto = plataforma, código = "donation", pixel = chave do projeto |
+| Envio por domínio | `dispatchDomainSend` | `tracking.ts → resolveDomain` | Não herda do projeto; só o "Enviar" manual |
+| Salvar por página | `abrigos-manager.tsx:458`, backend `:2003` | `tracking.ts → planSlugSave` | O PUT substitui o domínio inteiro: o plano lista apagadas, novas, alteradas e as que deixam de enviar. Página nova = envia tudo e herda (não "silencia" por engano) |
+| Roteamento de pixels | `capi.service.ts → selectCredentials` | `pixel-routing.ts → simulateRouting` | Só rotas ativas; primeira palavra-chave **contida** no utm_campaign (sem maiúsculas) recebe sozinha; senão todas |
+| "Usado por" | (não existia) | `pixel-routing.ts → tokenUsage, pixelGroupUsage` | Colunas de id/chave dos projetos por cenário |
+| Permissões | `lib/permissions.ts` + catálogo | `permissions.ts` | Rótulos; marcar o grupo inteiro; estado parcial |
+| Campos manuais | `manual-records.service → coerce` | `manual-fields.ts` | Número pt-BR, Sim/Não, CNPJ 14 dígitos, WhatsApp 10–11 (tira o 55), texto até 1000; chave `f_` quando começa com número |
+| Atribuição do app | `app-redirects.tsx` | `app-attribution.ts` | "Doou (baixa confiança)" quando `confidence = low` |
+| Análise | `metrics.service.ts` (backend) | mock `engine/ua-metrics.ts`; leitura em `analysis.ts` | Base sem bots/sem UA; z de duas proporções (2,58 / 1,96); ganho confiável = maior entre par e resto |

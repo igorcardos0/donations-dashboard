@@ -1,7 +1,7 @@
 {
   "apiBaseUrl": "/api",
-  "webhookPublicBaseUrl": "https://api.example.org",
+  "webhookPublicBaseUrl": "https://hooks.example.com",
   "authMode": "bearer",
   "realtimeMs": 8000,
-  "features": { "stats": true, "recordSort": true }
+  "features": { "stats": true, "recordSort": true, "modules": true, "recordById": true, "tokenUsage": true }
 }

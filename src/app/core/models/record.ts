@@ -49,6 +49,9 @@ export type IshLunaRecord = {
   // forms.html) — reflete sempre o último toggle, mesmo depois do QR gerado.
   // null = nunca informado (registro anterior à coluna, ou funil sem o campo).
   feeCovered: boolean | null;
+  /** Instantes UTC reais de `data` e `paidAt` (o backend manda junto; opcionais no mock). */
+  dataUtc?: string | null;
+  paidAtUtc?: string | null;
 };
 
 export type FunnelEvent = {

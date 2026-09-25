@@ -100,6 +100,6 @@ export class ProjectSwitcher {
 
   protected select(slug: string): void {
     this.open.set(false);
-    if (slug !== this.ctx_.slug()) this.switcher.go(slug);
+    if (slug !== this.ctx_.slug()) void this.switcher.go(slug);
   }
 }

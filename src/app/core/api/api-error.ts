@@ -47,12 +47,22 @@ const DEFAULT_MESSAGES: Record<ApiErrorCode, string> = {
   unknown: 'Algo deu errado.',
 };
 
-/** Extrai a mensagem do corpo NestJS ({message: string | string[]}). */
-function bodyMessage(body: unknown): string | null {
+/**
+ * Mensagem do corpo de erro. O backend manda três formatos:
+ * `{ok:false, error, message}` (exceções próprias), `{message: string[]}`
+ * (ValidationPipe do Nest) e `{ok:false, error:'VALIDATION', issues:[{message, path}]}`
+ * (zod, sem `message`).
+ */
+export function bodyMessage(body: unknown): string | null {
   if (!body || typeof body !== 'object') return null;
-  const msg = (body as { message?: unknown }).message;
-  if (Array.isArray(msg)) return msg.map(String).join('; ');
-  return typeof msg === 'string' && msg.trim() ? msg : null;
+  const b = body as { message?: unknown; issues?: unknown };
+  if (Array.isArray(b.message)) return b.message.map(String).join('; ') || null;
+  if (typeof b.message === 'string' && b.message.trim()) return b.message;
+  if (Array.isArray(b.issues) && b.issues.length) {
+    const first = b.issues[0] as { message?: unknown };
+    if (typeof first?.message === 'string' && first.message.trim()) return first.message;
+  }
+  return null;
 }
 
 export function toApiError(err: unknown, path: string | null = null): ApiError {

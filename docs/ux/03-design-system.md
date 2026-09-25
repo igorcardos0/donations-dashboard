@@ -41,4 +41,8 @@ Geist / Geist Mono. Valores grandes (KPIs) em números proporcionais; colunas e 
 
 ## Acessibilidade
 
+**Verificado automaticamente** em `e2e/a11y.spec.ts`: axe (WCAG 2.1 A/AA) em todas as telas, nos temas claro e escuro, e com os diálogos principais abertos; o lint (`npm run lint`) roda as regras de acessibilidade de template do angular-eslint. Lighthouse do build de produção: acessibilidade 100.
+
+Ajustes de token feitos para o contraste AA: `--muted-foreground` (claro) em `oklch(0.51 0 0)` — 4,5:1 também sobre `--muted`; `--destructive` (claro) mais escuro, para o botão destrutivo tingido; `--status-serious-text` para texto laranja (o `--status-serious` fica para barras e ícones).
+
 Foco visível; link "Pular para o conteúdo"; toda ação só com ícone tem `aria-label`; tabela com `caption` e cabeçalhos; gráfico com `aria-label` descritivo e alternativa em tabela; feed ao vivo anuncia novas doações (`aria-live="polite"`); animações respeitam `prefers-reduced-motion`.

@@ -3,7 +3,7 @@ import { type Observable, map } from 'rxjs';
 import {
   EMPTY_PAID_BREAKDOWN,
   type DispatchResult,
-  type Funnel,
+  type FunnelSummary,
   type IshLunaRecord,
   type RecordFacets,
   type RecordsQueryParams,
@@ -33,8 +33,15 @@ export class RecordsApi {
     return this.api.post<RecordsStats>(`/funnels/${slug}/records/stats`, params);
   }
 
-  all(slug: string, limit = 5000): Observable<{ funnel: Funnel; total: number; records: IshLunaRecord[] }> {
+  all(slug: string, limit = 5000): Observable<{ funnel: FunnelSummary; total: number; records: IshLunaRecord[] }> {
     return this.api.get(`/funnels/${slug}/records`, { limit });
+  }
+
+  /** Um registro pelo lead_id (features.recordById). */
+  get(slug: string, leadId: string): Observable<IshLunaRecord> {
+    return this.api
+      .get<{ record: IshLunaRecord }>(`/funnels/${encodeURIComponent(slug)}/records/${encodeURIComponent(leadId)}`)
+      .pipe(map((r) => r.record));
   }
 
   markPayment(slug: string, leadId: string, amount: number, phone: string | null): Observable<IshLunaRecord> {

@@ -81,6 +81,18 @@ export const UA_CATALOG: UaEntry[] = [
     conv: 1.22,
   },
   {
+    key: 'chrome-android-old',
+    ua: 'Mozilla/5.0 (Linux; Android 11; SM-A105M) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+    browser: 'Chrome',
+    os: 'Android',
+    device: 'Celular',
+    inApp: null,
+    bot: false,
+    weight: 4,
+    // Página pesada em aparelho antigo: o caso que a Análise deve apontar.
+    conv: 0.62,
+  },
+  {
     key: 'samsung',
     ua: 'Mozilla/5.0 (Linux; Android 14; SAMSUNG SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36',
     browser: 'Samsung Internet',

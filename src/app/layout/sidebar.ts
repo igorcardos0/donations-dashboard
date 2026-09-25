@@ -111,7 +111,7 @@ import { NAV_ICONS } from './nav-icons';
           </div>
         }
       </div>
-      <button hlmSidebarRail ariaLabel="Recolher ou expandir menu"></button>
+      <button hlmSidebarRail aria-label="Recolher ou expandir menu"></button>
     </hlm-sidebar>
   `,
 })

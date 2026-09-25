@@ -22,7 +22,7 @@ import { MOCK_MODE, RUNTIME_CONFIG, type RuntimeConfig } from './core/config/run
 import { PageTitleStrategy } from './core/state/title-strategy';
 import { ThemeService } from './core/theme/theme.service';
 
-export function appConfig(cfg: RuntimeConfig, mockMode: boolean): ApplicationConfig {
+export function appConfig(cfg: RuntimeConfig, mockMode: boolean, backendReady: Promise<unknown> = Promise.resolve()): ApplicationConfig {
   return {
     providers: [
       provideBrowserGlobalErrorListeners(),
@@ -44,7 +44,9 @@ export function appConfig(cfg: RuntimeConfig, mockMode: boolean): ApplicationCon
       provideEchartsCore({ echarts: () => import('./shared/chart/echarts-setup').then((m) => m.default) }),
       provideAppInitializer(() => {
         inject(ThemeService);
-        return inject(SessionService).init();
+        const session = inject(SessionService);
+        // No demo, o service worker do mock precisa estar ativo antes de /users/me.
+        return backendReady.then(() => session.init());
       }),
     ],
   };
