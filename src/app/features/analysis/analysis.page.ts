@@ -58,7 +58,15 @@ const NO_CAMPAIGN = '__sem__';
     }
 
     @if (!metrics()) {
-      @if (error()) {
+      @if (error()?.code === 'not_found') {
+        <!-- 404 = o servidor não tem o endpoint (removido em 6a95b47; volta no fix/restaura-analise-ua). -->
+        <div class="rounded-xl border">
+          <app-empty-state
+            title="Análise indisponível no servidor"
+            description="O backend em produção ainda não tem o cálculo de conversão por navegador e dispositivo. Assim que a atualização do servidor subir, esta tela volta a funcionar sem mudar nada aqui."
+          />
+        </div>
+      } @else if (error()) {
         <div class="rounded-xl border"><app-error-state [error]="error()" (retry)="load(false)" /></div>
       } @else {
         <div class="flex flex-col gap-4" aria-busy="true">
