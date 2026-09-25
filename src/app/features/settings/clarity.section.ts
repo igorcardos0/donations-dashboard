@@ -25,12 +25,15 @@ interface ClarityModel {
   dailyCallBudget: string;
 }
 
-const BUDGETS = Array.from({ length: 10 }, (_, i) => String(i + 1));
+/** Cada coleta usa 3 chamadas: menos que isso, toda coleta sai parcial. */
+const BUDGETS = Array.from({ length: 8 }, (_, i) => String(i + 3));
+/** Mesmo padrão do backend (DEFAULT_DAILY_BUDGET): folga abaixo do limite de 10 do Clarity. */
+const DEFAULT_BUDGET = '8';
 
 function toModel(c: ClarityConfig | null): ClarityModel {
   return c?.configured
     ? { projectId: c.projectId, token: '', isActive: c.isActive, dailyCallBudget: String(c.dailyCallBudget) }
-    : { projectId: '', token: '', isActive: true, dailyCallBudget: '10' };
+    : { projectId: '', token: '', isActive: true, dailyCallBudget: DEFAULT_BUDGET };
 }
 
 /** Microsoft Clarity do projeto: ID, token de exportação e teto de chamadas (PUT /clarity/:slug/config). */
@@ -67,16 +70,14 @@ function toModel(c: ClarityConfig | null): ClarityModel {
                 <dd class="font-medium">{{ s.lastSnapshotDate ? day(s.lastSnapshotDate) : 'nenhuma ainda' }}</dd>
               </div>
             </dl>
-            @if (canView()) {
-              <a routerLink="../../analise/comportamento" class="text-sm font-medium underline underline-offset-4">Ver comportamento na página</a>
-            }
+            <a routerLink="../../analise/comportamento" class="text-sm font-medium underline underline-offset-4">Ver comportamento na página</a>
           </app-settings-card>
         }
 
         <fieldset class="contents" [disabled]="!canEdit()">
           <app-settings-card
             title="Microsoft Clarity"
-            description="Mostra no painel onde os visitantes travam no site de doação (cliques de raiva, cliques mortos, rolagem, erros). O Clarity não recebe nenhum dado de doação."
+            description="Mostra no painel onde os visitantes travam no site de doação (cliques de raiva, cliques mortos, rolagem, erros). O painel só lê números agregados do Clarity e não envia dados de doação para ele; o que o Clarity grava no site depende do script instalado e do mascaramento configurado lá."
           >
             <div class="grid gap-4 sm:grid-cols-2">
               <app-field label="ID do projeto no Clarity" hint="No Clarity: Configurações → Visão geral (também aparece no endereço do projeto).">
@@ -87,12 +88,13 @@ function toModel(c: ClarityConfig | null): ClarityModel {
                 [optional]="!!status()"
                 [hint]="status() ? 'Vazio mantém o atual (••••' + status()!.tokenHint + '). ' + tokenHelp : tokenHelp"
               >
-                <input hlmInput id="cl-token" type="password" class="font-mono" autocomplete="off" spellcheck="false" [formField]="form.token" />
+                <!-- Texto (como os outros tokens): type=password faz o navegador oferecer salvar ou preencher com a senha do painel. -->
+                <input hlmInput id="cl-token" class="font-mono" autocomplete="off" spellcheck="false" data-1p-ignore data-lpignore="true" [formField]="form.token" />
               </app-field>
               <app-field label="Teto de chamadas por dia" hint="A API do Clarity permite 10 por dia; cada coleta usa 3. A cota renova às 21h de Brasília.">
                 <select id="cl-budget" [class]="selectClass" [formField]="form.dailyCallBudget">
-                  @for (b of budgets; track b) {
-                    <option [value]="b">{{ b }}</option>
+                  @for (b of budgets(); track b) {
+                    <option [value]="b">{{ b }}{{ +b < 3 ? ' (coleta sempre parcial)' : '' }}</option>
                   }
                 </select>
               </app-field>
@@ -117,7 +119,6 @@ export class ClaritySection implements HasUnsavedChanges {
   private readonly ctx = inject(ProjectContext);
 
   protected readonly selectClass = SELECT_CLASS;
-  protected readonly budgets = BUDGETS;
   protected readonly tokenHelp = 'No Clarity: Configurações → Exportação de dados → Gerar novo token.';
 
   /** null = carregando. */
@@ -129,7 +130,11 @@ export class ClaritySection implements HasUnsavedChanges {
     return c?.configured ? c : null;
   });
   protected readonly canEdit = computed(() => this.session.can('clarity.edit'));
-  protected readonly canView = computed(() => this.session.can('clarity.view'));
+  /** Teto salvo abaixo de 3 (feito fora do painel) continua aparecendo para não ser trocado sem querer. */
+  protected readonly budgets = computed(() => {
+    const saved = this.status()?.dailyCallBudget;
+    return saved && saved < 3 ? [String(saved), ...BUDGETS] : BUDGETS;
+  });
 
   private readonly model = linkedSignal(() => toModel(this.config()));
   protected readonly form = form(this.model, (p) => {
@@ -170,7 +175,7 @@ export class ClaritySection implements HasUnsavedChanges {
       const c = await firstValueFrom(this.api.config(slug));
       if (this.ctx.slug() === slug) this.config.set(c);
     } catch (err) {
-      this.error.set(toApiError(err));
+      if (this.ctx.slug() === slug) this.error.set(toApiError(err));
     }
   }
 
@@ -199,10 +204,13 @@ export class ClaritySection implements HasUnsavedChanges {
     const first = !this.status();
     this.saving.set(true);
     try {
-      this.config.set(await firstValueFrom(this.api.saveConfig(slug, payload)));
+      const saved = await firstValueFrom(this.api.saveConfig(slug, payload));
+      // Trocou de projeto durante o salvar: não mostrar a config do anterior na tela do atual.
+      if (this.ctx.slug() !== slug) return;
+      this.config.set(saved);
       this.form().reset();
       toast.success(first ? 'Clarity conectado' : 'Clarity atualizado', {
-        description: first ? 'Use "Coletar agora" em Análise → Comportamento para trazer as últimas 24 horas.' : undefined,
+        description: first && this.session.can('clarity.sync') ? 'Use "Coletar agora" em Análise → Comportamento para trazer as últimas 24 horas.' : undefined,
       });
     } catch (err) {
       toast.error(toApiError(err).message);

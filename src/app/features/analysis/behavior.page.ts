@@ -11,10 +11,11 @@ import { ClarityApi } from '@core/api-services/clarity.api';
 import { type ApiError, toApiError } from '@core/api/api-error';
 import { SessionService } from '@core/auth/session.service';
 import { ProjectContext } from '@core/project/project-context';
-import { clarityDashboardUrl, clarityDigest, clarityHeatmapsUrl, clarityRecordingsUrl, formatPctValue, formatSeconds, ppDelta } from '@domain/clarity';
+import { clarityDashboardUrl, clarityDigest, clarityHeatmapsUrl, clarityRecordingsUrl, dimensionLabel, formatSeconds } from '@domain/clarity';
 import { downloadJson } from '@domain/csv';
 import { formatWall } from '@domain/dates';
-import { formatInt } from '@domain/money';
+import { deltaPct, deltaPp } from '@domain/kpis';
+import { formatInt, formatPct } from '@domain/money';
 import { SELECT_INLINE_CLASS } from '@shared/ui/form';
 import { ConfirmService } from '@shared/ui/confirm-dialog';
 import { KpiCard } from '@shared/ui/kpi-card';
@@ -34,6 +35,8 @@ const SORTS: { value: ClarityPageSort; label: string }[] = [
 ];
 /** Abaixo disso a taxa da página oscila demais para comparar. */
 const MIN_SESSIONS = 20;
+/** Páginas pedidas ao backend por ordenação. */
+const PAGE_LIMIT = 50;
 /** Cada coleta faz 3 chamadas à API do Clarity (URL, dispositivo, origem). */
 const CALLS_PER_SYNC = 3;
 
@@ -51,15 +54,25 @@ const CALLS_PER_SYNC = 3;
       @if (data(); as d) {
         @if (d.availableDates.length) {
           <label class="sr-only" for="bh-day">Dia da coleta</label>
-          <select id="bh-day" [class]="selectInline" [value]="d.snapshotDate ?? ''" (change)="setDay($any($event.target).value)">
+          <!-- [selected] em cada opção: o [value] no <select> chega antes das opções do @for e se perde. -->
+          <select id="bh-day" [class]="selectInline" (change)="setDay($any($event.target).value)">
             @for (day of d.availableDates; track day; let first = $first) {
-              <option [value]="day">{{ dayLabel(day) }}{{ first ? ' · mais recente' : '' }}</option>
+              <option [value]="day" [selected]="day === d.snapshotDate">{{ dayLabel(day) }}{{ first ? ' · mais recente' : '' }}</option>
             }
           </select>
         }
         @if (canSync()) {
-          <button hlmBtn variant="outline" type="button" [disabled]="syncing() || !d.config.isActive || quotaLeft() <= 0" (click)="sync()">
-            <ng-icon name="lucideRefreshCw" [class.animate-spin]="syncing()" /> Coletar agora
+          <!-- aria-disabled (e não disabled): o botão não perde o foco durante a coleta nem quando a cota acaba. -->
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            class="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+            [attr.aria-disabled]="syncBlocked() ? 'true' : null"
+            [attr.aria-describedby]="syncBlocked() ? 'bh-quota' : null"
+            (click)="sync()"
+          >
+            <ng-icon name="lucideRefreshCw" [class.animate-spin]="syncing()" /> {{ syncing() ? 'Coletando…' : 'Coletar agora' }}
           </button>
         }
         <a hlmBtn variant="outline" [href]="dashboardUrl(d.config.projectId)" target="_blank" rel="noopener">
@@ -100,7 +113,7 @@ const CALLS_PER_SYNC = 3;
         </app-empty-state>
       </div>
     } @else if (data(); as d) {
-      <p class="text-muted-foreground -mt-2 text-xs" role="status">
+      <p id="bh-quota" class="text-muted-foreground -mt-2 text-xs" role="status">
         @if (d.snapshotDate) {
           Coleta de {{ dayLabel(d.snapshotDate) }}: últimas 24 horas até o momento da coleta.
         }
@@ -108,69 +121,72 @@ const CALLS_PER_SYNC = 3;
         Brasília).
         @if (!d.config.isActive) {
           <strong class="text-foreground">Integração desativada: sem coletas novas.</strong>
+        } @else if (quotaLeft() < callsPerSync) {
+          <strong class="text-foreground">Cota insuficiente para uma coleta completa hoje (restam {{ quotaLeft() > 0 ? quotaLeft() : 0 }}).</strong>
         }
       </p>
 
       @if (!d.snapshotDate || !d.hasData) {
         <div class="rounded-xl border">
-          <app-empty-state
-            icon="lucideMousePointerClick"
-            [title]="d.snapshotDate ? 'A coleta veio vazia' : 'Ainda não há coletas'"
-            [description]="
-              d.snapshotDate
-                ? 'O Clarity não registrou sessões na janela desta coleta. Confira se o script do Clarity está instalado no site.'
-                : 'Use Coletar agora para trazer as últimas 24 horas. A coleta automática diária é ligada no servidor.'
-            "
-          />
+          <app-empty-state icon="lucideMousePointerClick" [title]="d.snapshotDate ? 'A coleta veio vazia' : 'Ainda não há coletas'" [description]="emptyText()" />
         </div>
       } @else {
         @if (d.truncated.length) {
           <p class="bg-muted/60 rounded-lg px-3 py-2 text-sm" role="note">
-            O Clarity devolve no máximo 1.000 linhas por consulta e cortou esta coleta ({{ d.truncated.join(', ') }}). Os totais podem estar um pouco abaixo do real.
+            O Clarity devolve no máximo 1.000 linhas por consulta e cortou esta coleta ({{ truncatedLabel() }}). Os totais podem estar um pouco abaixo do real.
           </p>
         }
 
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" [class.opacity-60]="loading()">
-          @for (k of kpis(); track k.label) {
-            <app-kpi-card
-              [label]="k.label"
-              [value]="k.value"
-              [sub]="k.sub"
-              [hint]="k.hint"
-              [delta]="k.delta"
-              [deltaUnit]="k.unit"
-              [invert]="k.invert"
-              [deltaLabel]="deltaLabel()"
-            />
-          }
-        </div>
+        @if (kpis().length) {
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" [class.opacity-60]="loading()">
+            @for (k of kpis(); track k.label) {
+              <app-kpi-card
+                [label]="k.label"
+                [value]="k.value"
+                [sub]="k.sub"
+                [hint]="k.hint"
+                [delta]="k.delta"
+                [deltaUnit]="k.unit"
+                [invert]="k.invert"
+                [deltaLabel]="deltaLabel()"
+              />
+            }
+          </div>
+        } @else {
+          <p class="bg-muted/60 rounded-lg px-3 py-2 text-sm" role="note">
+            Os indicadores gerais vêm do recorte por dispositivo, que não foi coletado neste dia (a coleta saiu parcial).
+          </p>
+        }
 
         <section class="bg-card ring-foreground/10 flex flex-col gap-4 rounded-xl p-5 ring-1" aria-labelledby="bh-pages" [class.opacity-60]="pagesLoading()">
           <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 id="bh-pages" class="text-base font-semibold">Páginas com mais atrito</h2>
               <p class="text-muted-foreground mt-1 text-sm">
-                % das sessões da página com cada problema. Só páginas com {{ minSessions }} sessões ou mais. O mapa de calor abre no Clarity (a API dele não entrega a
-                imagem).
+                Só páginas com {{ minSessions }} sessões ou mais. O mapa de calor abre no Clarity (a API dele não entrega a imagem).
               </p>
             </div>
             <div class="flex items-center gap-2">
               <label class="text-muted-foreground text-sm whitespace-nowrap" for="bh-sort">Ordenar por</label>
-              <select id="bh-sort" [class]="selectInline" [value]="sort()" (change)="setSort($any($event.target).value)">
+              <select id="bh-sort" [class]="selectInline" (change)="setSort($any($event.target).value)">
                 @for (s of sorts; track s.value) {
-                  <option [value]="s.value">{{ s.label }}</option>
+                  <option [value]="s.value" [selected]="s.value === sort()">{{ s.label }}</option>
                 }
               </select>
             </div>
           </div>
           @if (pages(); as p) {
             @if (p.pages.length) {
-              <app-clarity-table kind="page" caption="Páginas com mais atrito" [rows]="p.pages" [projectId]="d.config.projectId" />
-              @if (p.totalUrls > p.pages.length) {
+              <app-clarity-table kind="page" caption="Atrito por página" [rows]="p.pages" [projectId]="d.config.projectId" />
+              @if (p.pages.length >= pageLimit) {
+                <p class="text-muted-foreground text-xs">Mostrando as {{ pageLimit }} primeiras pela ordenação escolhida ({{ p.totalUrls }} páginas nesta coleta).</p>
+              } @else if (p.totalUrls > p.pages.length) {
                 <p class="text-muted-foreground text-xs">{{ p.pages.length }} de {{ p.totalUrls }} páginas (as demais têm menos de {{ minSessions }} sessões).</p>
               }
-            } @else {
+            } @else if (p.totalUrls) {
               <app-empty-state title="Nenhuma página com sessões suficientes" [description]="'Nenhuma página teve ' + minSessions + ' sessões ou mais nesta coleta.'" />
+            } @else {
+              <app-empty-state title="Páginas não coletadas" description="O recorte por página não veio nesta coleta (a coleta saiu parcial)." />
             }
           } @else if (pagesError()) {
             <app-error-state [compact]="true" [error]="pagesError()" (retry)="reloadPages()" />
@@ -181,12 +197,20 @@ const CALLS_PER_SYNC = 3;
 
         <section class="bg-card ring-foreground/10 flex flex-col gap-4 rounded-xl p-5 ring-1" aria-labelledby="bh-devices">
           <h2 id="bh-devices" class="text-base font-semibold">Por dispositivo</h2>
-          <app-clarity-table kind="device" caption="Comportamento por dispositivo" [rows]="d.devices" [total]="d.kpis?.sessions ?? null" />
+          @if (d.devices.length) {
+            <app-clarity-table kind="device" caption="Comportamento por dispositivo" [rows]="d.devices" [total]="d.kpis?.sessions ?? null" />
+          } @else {
+            <p class="text-muted-foreground text-sm">Este recorte não foi coletado neste dia.</p>
+          }
         </section>
         <section class="bg-card ring-foreground/10 flex flex-col gap-4 rounded-xl p-5 ring-1" aria-labelledby="bh-sources">
           <h2 id="bh-sources" class="text-base font-semibold">Por origem do tráfego</h2>
-          <p class="text-muted-foreground -mt-2 text-sm">As 10 origens com mais sessões (origem / mídia e, embaixo, a campanha).</p>
-          <app-clarity-table kind="source" caption="Comportamento por origem, mídia e campanha" [rows]="topSources()" [total]="d.kpis?.sessions ?? null" />
+          @if (topSources().length) {
+            <p class="text-muted-foreground -mt-2 text-sm">As 10 origens com mais sessões (origem / mídia e, embaixo, a campanha).</p>
+            <app-clarity-table kind="source" caption="Comportamento por origem, mídia e campanha" [rows]="topSources()" [total]="d.kpis?.sessions ?? null" />
+          } @else {
+            <p class="text-muted-foreground text-sm">Este recorte não foi coletado neste dia.</p>
+          }
         </section>
 
         <section class="bg-muted/40 flex flex-col gap-3 rounded-xl border p-5 text-sm" aria-labelledby="bh-more">
@@ -202,14 +226,13 @@ const CALLS_PER_SYNC = 3;
             <a hlmBtn variant="outline" size="sm" [href]="recordingsUrl(d.config.projectId)" target="_blank" rel="noopener">
               Gravações<span class="sr-only"> (abre o Clarity em nova aba)</span>
             </a>
-            <button hlmBtn variant="outline" size="sm" type="button" [disabled]="exporting()" (click)="exportForAi(d)">
+            <button hlmBtn variant="outline" size="sm" type="button" class="aria-disabled:cursor-not-allowed aria-disabled:opacity-50" [attr.aria-disabled]="exporting() ? 'true' : null" (click)="exportForAi(d)">
               <ng-icon name="lucideDownload" /> Baixar dados para IA (JSON)
             </button>
           </div>
           <p class="text-muted-foreground text-xs leading-relaxed">
-            Cada coleta fica guardada por dia no servidor: é essa série que a IA vai comparar com o histórico para avisar quando algo foge do normal (ver
-            docs/futuro). O JSON traz esta coleta e a anterior, sem nenhum dado pessoal, pronto para colar numa conversa com a IA. Para a IA "ver" um mapa de calor, baixe
-            o PNG ou CSV no Clarity e anexe junto.
+            As coletas ficam guardadas por dia no servidor. O JSON traz esta coleta e a anterior, sem nenhum dado pessoal, pronto para colar numa conversa com a IA e
+            comparar. Para a IA "ver" um mapa de calor, baixe o PNG ou o CSV no Clarity e anexe junto.
           </p>
         </section>
       }
@@ -230,6 +253,7 @@ export class BehaviorPage {
   protected readonly selectInline = SELECT_INLINE_CLASS;
   protected readonly sorts = SORTS;
   protected readonly minSessions = MIN_SESSIONS;
+  protected readonly pageLimit = PAGE_LIMIT;
   protected readonly callsPerSync = CALLS_PER_SYNC;
 
   protected readonly summary = signal<ClaritySummary | null>(null);
@@ -256,7 +280,17 @@ export class BehaviorPage {
     const c = this.data()?.config;
     return c ? c.dailyCallBudget - c.callsToday : 0;
   });
+  /** Sem cota para as 3 chamadas a coleta sai parcial: melhor não oferecer. */
+  protected readonly syncBlocked = computed(() => this.syncing() || !this.data()?.config.isActive || this.quotaLeft() < CALLS_PER_SYNC);
   protected readonly topSources = computed(() => this.data()?.sources.slice(0, 10) ?? []);
+  protected readonly truncatedLabel = computed(() => (this.data()?.truncated ?? []).map(dimensionLabel).join(', '));
+  protected readonly emptyText = computed(() => {
+    const d = this.data();
+    if (d?.snapshotDate) return 'O Clarity não registrou sessões na janela desta coleta. Confira se o script do Clarity está instalado no site.';
+    const how =
+      this.canSync() && d?.config.isActive ? 'Use "Coletar agora" para trazer as últimas 24 horas.' : 'Peça a quem administra o projeto para fazer a primeira coleta.';
+    return `${how} A coleta automática diária só roda se estiver ligada no servidor.`;
+  });
   private readonly previousDate = computed(() => {
     const d = this.data();
     if (!d?.snapshotDate) return null;
@@ -272,13 +306,12 @@ export class BehaviorPage {
     const k = this.data()?.kpis;
     if (!k) return [];
     const prev = this.previous()?.kpis ?? null;
-    const sessionsDelta = prev?.sessions && k.sessions !== null ? ((k.sessions - prev.sessions) / prev.sessions) * 100 : null;
     const rate = (label: string, key: 'rage' | 'dead' | 'quickback' | 'excessiveScroll', hint: string) => ({
       label,
-      value: formatPctValue(k[key].sessionsPct),
+      value: formatPct(k[key].sessionsPct),
       sub: 'das sessões',
       hint,
-      delta: ppDelta(k[key].sessionsPct, prev?.[key].sessionsPct),
+      delta: deltaPp(k[key].sessionsPct, prev?.[key].sessionsPct ?? null),
       unit: 'pp' as const,
       invert: true,
     });
@@ -288,14 +321,14 @@ export class BehaviorPage {
         value: formatInt(k.sessions),
         sub: `${formatInt(k.users)} visitantes · ${formatInt(k.botSessions)} de robôs`,
         hint: 'Visitas ao site nas 24 horas da coleta, segundo o Clarity.',
-        delta: sessionsDelta,
+        delta: deltaPct(k.sessions, prev?.sessions ?? null),
         unit: 'pct' as const,
         invert: false,
       },
       {
         label: 'Tempo ativo médio',
         value: formatSeconds(k.engagementTime),
-        sub: `${(k.pagesPerSession ?? 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} páginas por sessão`,
+        sub: k.pagesPerSession === null ? null : `${k.pagesPerSession.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} páginas por sessão`,
         hint: 'Tempo em que a pessoa interagiu de fato com a página (sem contar aba parada).',
         delta: null,
         unit: 'pct' as const,
@@ -303,19 +336,19 @@ export class BehaviorPage {
       },
       {
         label: 'Rolagem média',
-        value: formatPctValue(k.scrollDepth, 0),
+        value: formatPct(k.scrollDepth, 0),
         sub: 'da altura da página',
         hint: 'Até onde, em média, as pessoas rolam a página.',
-        delta: ppDelta(k.scrollDepth, prev?.scrollDepth),
+        delta: deltaPp(k.scrollDepth, prev?.scrollDepth ?? null),
         unit: 'pp' as const,
         invert: false,
       },
       {
         label: 'Erros de JavaScript',
-        value: formatPctValue(k.scriptError.sessionsPct),
+        value: formatPct(k.scriptError.sessionsPct),
         sub: 'das sessões',
         hint: 'Sessões em que algum script da página quebrou. Pode travar o botão de doar.',
-        delta: ppDelta(k.scriptError.sessionsPct, prev?.scriptError.sessionsPct),
+        delta: deltaPp(k.scriptError.sessionsPct, prev?.scriptError.sessionsPct ?? null),
         unit: 'pp' as const,
         invert: true,
       },
@@ -328,6 +361,7 @@ export class BehaviorPage {
 
   private seq = 0;
   private pagesSeq = 0;
+  private prevSeq = 0;
 
   constructor() {
     effect(() => {
@@ -345,15 +379,7 @@ export class BehaviorPage {
     effect(() => {
       const slug = this.ctx.slug();
       const prev = this.previousDate();
-      untracked(() => {
-        this.previous.set(null);
-        if (!slug || !prev) return;
-        firstValueFrom(this.api.summary(slug, prev))
-          .then((s) => {
-            if (s.configured && s.snapshotDate === prev && this.previousDate() === prev) this.previous.set(s);
-          })
-          .catch(() => undefined);
-      });
+      untracked(() => void this.fetchPrevious(slug, prev));
     });
   }
 
@@ -388,7 +414,7 @@ export class BehaviorPage {
     this.pagesLoading.set(true);
     this.pagesError.set(null);
     try {
-      const p = await firstValueFrom(this.api.pages(slug, { date: day, sort, minSessions: MIN_SESSIONS }));
+      const p = await firstValueFrom(this.api.pages(slug, { date: day, sort, minSessions: MIN_SESSIONS, limit: PAGE_LIMIT }));
       if (id === this.pagesSeq) this.pages.set(p.configured ? p : null);
     } catch (err) {
       if (id === this.pagesSeq) {
@@ -397,6 +423,19 @@ export class BehaviorPage {
       }
     } finally {
       if (id === this.pagesSeq) this.pagesLoading.set(false);
+    }
+  }
+
+  /** Só grava a resposta mais recente, e do projeto aberto (datas são iguais entre projetos). */
+  private async fetchPrevious(slug: string | null, date: string | null): Promise<void> {
+    const id = ++this.prevSeq;
+    this.previous.set(null);
+    if (!slug || !date) return;
+    try {
+      const s = await firstValueFrom(this.api.summary(slug, date));
+      if (id === this.prevSeq && this.ctx.slug() === slug && s.configured && s.snapshotDate === date) this.previous.set(s);
+    } catch {
+      // sem a anterior, os indicadores só não mostram a variação
     }
   }
 
@@ -412,34 +451,36 @@ export class BehaviorPage {
   protected async sync(): Promise<void> {
     const slug = this.ctx.slug();
     const c = this.data()?.config;
-    if (!slug || !c) return;
+    if (!slug || !c || this.syncBlocked()) return;
     const go = await this.confirm.ask({
       title: 'Coletar do Clarity agora?',
       description: `A coleta traz as últimas 24 horas e usa ${CALLS_PER_SYNC} das ${c.dailyCallBudget} chamadas diárias da API do Clarity (hoje já foram ${c.callsToday}). Se já houver coleta de hoje, ela é substituída.`,
       confirmLabel: 'Coletar',
     });
-    if (!go) return;
+    if (!go || this.ctx.slug() !== slug) return;
     this.syncing.set(true);
     try {
-      const { result } = await firstValueFrom(this.api.sync(slug));
+      const result = await firstValueFrom(this.api.sync(slug));
       const done = result.plans.filter((p) => p.status === 'ok').length;
       const problems = result.plans.filter((p) => p.status !== 'ok').map((p) => p.message ?? p.status);
       if (done === result.plans.length) toast.success('Coleta concluída');
       else if (done) toast.warning('Coleta parcial', { description: problems.join(' ') });
       else toast.error('Nada foi coletado', { description: problems.join(' ') });
-      if (this.day()) this.setDay('');
-      else this.reload();
     } catch (err) {
-      toast.error(toApiError(err).message);
+      // O servidor pode ter coletado (e gastado cota) mesmo com erro aqui: a cota é relida abaixo.
+      toast.error(toApiError(err).message, { description: 'A coleta pode ter sido concluída no servidor. Confira a cota antes de tentar de novo.' });
     } finally {
       this.syncing.set(false);
     }
+    if (this.ctx.slug() !== slug) return;
+    if (this.day()) this.setDay('');
+    else this.reload();
   }
 
   /** JSON da coleta (com a anterior e as páginas por volume) para colar numa IA. */
   protected async exportForAi(d: Summary): Promise<void> {
     const slug = this.ctx.slug();
-    if (!slug || !d.snapshotDate) return;
+    if (!slug || !d.snapshotDate || this.exporting()) return;
     this.exporting.set(true);
     try {
       const all = await firstValueFrom(this.api.pages(slug, { date: d.snapshotDate, sort: 'sessions', minSessions: 1, limit: 200 }));
@@ -454,7 +495,7 @@ export class BehaviorPage {
           sources: d.sources,
           pages: all.configured ? all.pages : [],
           truncated: d.truncated,
-          previous: prev?.snapshotDate ? { snapshotDate: prev.snapshotDate, kpis: prev.kpis } : null,
+          previous: prev?.snapshotDate && prev.snapshotDate === this.previousDate() ? { snapshotDate: prev.snapshotDate, kpis: prev.kpis } : null,
         }),
       );
     } catch (err) {

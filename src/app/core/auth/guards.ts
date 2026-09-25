@@ -20,6 +20,16 @@ export const guestGuard: CanActivateFn = () => {
   return session.status() === 'authenticated' ? inject(Router).createUrlTree(['/']) : true;
 };
 
+/**
+ * /p/:slug/analise → primeira aba permitida, com os filtros da URL. É guard (e não
+ * redirectTo) para rodar depois do authGuard: antes do login ainda não há permissões.
+ */
+export const analysisLandingGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
+  const slug = route.pathFromRoot.map((r) => r.paramMap.get('slug')).find(Boolean) ?? '';
+  const tab = inject(SessionService).can('metricas.view') ? 'conversao' : 'comportamento';
+  return inject(Router).createUrlTree(['/p', slug, 'analise', tab], { queryParams: route.queryParams, fragment: route.fragment ?? undefined });
+};
+
 /** data: { anyOf: ['pixels.view', ...] } */
 export const permissionGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
   const keys = (route.data['anyOf'] as string[] | undefined) ?? [];

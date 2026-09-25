@@ -38,13 +38,14 @@ const NO_CAMPAIGN = '__sem__';
       <app-period-picker [value]="periodValue()" [exclude]="['today', 'yesterday']" (changed)="setPeriod($event)" />
       @if (campaigns().length || hasNullCampaign()) {
         <label class="sr-only" for="an-camp">Campanha</label>
-        <select id="an-camp" [class]="selectInline" [value]="camp() ?? ''" (change)="setCampaign($any($event.target).value)">
-          <option value="">Todas as campanhas</option>
+        <!-- [selected] em cada opção: o [value] no <select> chega antes das opções do @for e se perde. -->
+        <select id="an-camp" [class]="selectInline" (change)="setCampaign($any($event.target).value)">
+          <option value="" [selected]="!camp()">Todas as campanhas</option>
           @if (hasNullCampaign()) {
-            <option [value]="noCampaign">(Sem campanha)</option>
+            <option [value]="noCampaign" [selected]="camp() === noCampaign">(Sem campanha)</option>
           }
           @for (c of campaigns(); track c) {
-            <option [value]="c">{{ c }}</option>
+            <option [value]="c" [selected]="c === camp()">{{ c }}</option>
           }
         </select>
       }

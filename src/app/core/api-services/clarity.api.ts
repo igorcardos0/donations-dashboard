@@ -37,8 +37,8 @@ export class ClarityApi {
     return this.api.put<{ config: ClarityConfig }>(`/clarity/${encodeURIComponent(slug)}/config`, payload).pipe(map((r) => r.config));
   }
 
-  /** clarity.sync — GASTA COTA da API do Clarity (3 das 10 chamadas diárias). */
-  sync(slug: string, dryRun = false): Observable<{ warning: string | null; result: ClaritySyncResult }> {
-    return this.api.post(`/clarity/${encodeURIComponent(slug)}/sync`, { days: 1, dryRun });
+  /** clarity.sync — GASTA COTA da API do Clarity (3 das 10 chamadas diárias). Timeout de 120 s no interceptor. */
+  sync(slug: string): Observable<ClaritySyncResult> {
+    return this.api.post<{ result: ClaritySyncResult }>(`/clarity/${encodeURIComponent(slug)}/sync`, { days: 1 }).pipe(map((r) => r.result));
   }
 }

@@ -76,9 +76,9 @@ const bySlug = (a: { pageSlug: string }, b: { pageSlug: string }) =>
       <div class="flex flex-wrap items-end gap-3">
         <label class="flex min-w-[14rem] flex-col gap-1.5">
           <span class="text-sm font-medium">Subdomínio da página</span>
-          <select [class]="selectClass" [value]="tab()" (change)="changeTab($any($event.target))">
+          <select [class]="selectClass" (change)="changeTab($any($event.target))">
             @for (d of domains(); track d) {
-              <option [value]="d">{{ d ? d + '.…' : 'Qualquer domínio' }}</option>
+              <option [value]="d" [selected]="d === tab()">{{ d ? d + '.…' : 'Qualquer domínio' }}</option>
             }
           </select>
         </label>

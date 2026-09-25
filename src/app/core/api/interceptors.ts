@@ -24,7 +24,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 };
 
 export const timeoutInterceptor: HttpInterceptorFn = (req, next) =>
-  next(req).pipe(timeout(req.url.includes('/metrics') ? 120_000 : 30_000));
+  next(req).pipe(timeout(req.url.includes('/metrics') || isClaritySync(req.url) ? 120_000 : 30_000));
+
+/** A coleta do Clarity faz 3 chamadas seguidas ao Clarity (até 30 s cada) e gasta cota: não pode desistir antes do servidor. */
+function isClaritySync(url: string): boolean {
+  return /\/clarity\/[^/]+\/sync$/.test(url.split('?')[0]);
+}
 
 /** Normaliza erros e trata 401 (fora do login) expirando a sessão. */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {

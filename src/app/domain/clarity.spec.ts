@@ -1,5 +1,5 @@
 import type { ClarityGroupRow, ClarityKpis } from '@core/models';
-import { clarityDigest, clarityHeatmapsUrl, deviceLabel, errorPct, formatPctValue, formatSeconds, friction, pagePath, ppDelta, splitPageUrl } from './clarity';
+import { clarityDigest, clarityHeatmapsUrl, deviceLabel, dimensionLabel, errorPct, formatSeconds, friction, frictionLegend, pagePath, splitPageUrl } from './clarity';
 
 const stat = (sessions: number | null, sessionsPct: number | null = null) => ({ events: null, sessions, sessionsPct });
 
@@ -52,7 +52,6 @@ describe('Clarity no painel', () => {
   it('formatos', () => {
     expect(formatSeconds(42.4)).toBe('42 s');
     expect(formatSeconds(65)).toBe('1 min 05 s');
-    expect(formatPctValue(12.345)).toBe('12,3%');
     expect(pagePath('https://doe.site.org/luna?utm_source=x')).toBe('doe.site.org/luna');
     expect(splitPageUrl('https://doe.site.org/luna')).toEqual({ path: '/luna', host: 'doe.site.org' });
     expect(splitPageUrl('não é url')).toEqual({ path: 'não é url', host: '' });
@@ -60,10 +59,11 @@ describe('Clarity no painel', () => {
     expect(deviceLabel('PC')).toBe('Computador');
   });
 
-  it('variação em pontos percentuais', () => {
-    expect(ppDelta(5.5, 2)).toBe(3.5);
-    expect(ppDelta(null, 2)).toBeNull();
-    expect(ppDelta(1, undefined)).toBeNull();
+  it('rótulos dos recortes e legenda do atrito', () => {
+    expect(dimensionLabel('Source|Medium|Campaign')).toBe('origens do tráfego');
+    expect(dimensionLabel('URL')).toBe('páginas');
+    expect(dimensionLabel('OS')).toBe('OS');
+    expect(frictionLegend()).toContain('raiva 5%');
   });
 
   it('resumo para IA: arredondado, com a coleta anterior e sem campos crus', () => {

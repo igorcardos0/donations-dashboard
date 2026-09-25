@@ -10,7 +10,7 @@ test('comportamento: indicadores, atrito por página e mapa de calor no Clarity'
   await expect(page.getByRole('heading', { name: 'Comportamento na página', level: 1 })).toBeVisible();
   await expect(page.locator('app-kpi-card', { hasText: 'Cliques de raiva' })).toContainText('%');
 
-  const pages = page.getByRole('table', { name: 'Páginas com mais atrito' });
+  const pages = page.getByRole('table', { name: 'Atrito por página' });
   // A página do cartão tem o pior atrito na demo: lidera por cliques de raiva.
   await expect(pages.getByRole('row').nth(1)).toContainText('/doar/cartao');
   const heatmap = pages.getByRole('link', { name: /^Mapa de calor de patas-do-sol\.sosanimalhelp\.org\/doar\/cartao/ });
@@ -68,7 +68,7 @@ test('projeto sem Clarity: conectar pelas Configurações', async ({ page }) => 
   await expect(page.getByText('Ainda não há coletas')).toBeVisible();
   await page.getByRole('button', { name: 'Coletar agora' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Coletar' }).click();
-  await expect(page.getByRole('table', { name: 'Páginas com mais atrito' })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Atrito por página' })).toBeVisible();
 });
 
 test('analista vê o Comportamento sem coletar nem configurar', async ({ page }) => {
@@ -78,4 +78,33 @@ test('analista vê o Comportamento sem coletar nem configurar', async ({ page })
   // Sem clarity.sync nem abrigos.view: nada de coletar nem de ir às Configurações.
   await expect(page.getByRole('button', { name: 'Coletar agora' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Configurações' })).toHaveCount(0);
+});
+
+test('link com filtros: a URL manda nos seletores, até depois de recarregar', async ({ page }) => {
+  await login(page);
+  await page.goto('/p/patas-do-sol/analise/comportamento');
+  const days = page.getByLabel('Dia da coleta');
+  const second = await days.locator('option').nth(1).getAttribute('value');
+  await page.goto(`/p/patas-do-sol/analise/comportamento?dia=${second}&ordem=sessions`);
+  await expect(page.getByRole('status').filter({ hasText: 'Coleta de' })).toBeVisible();
+  await expect(days).toHaveValue(second!);
+  await expect(page.getByLabel('Ordenar por')).toHaveValue('sessions');
+});
+
+test('link antigo da Análise antes de entrar: abre a Conversão com os filtros depois do login', async ({ page }) => {
+  await page.goto('/p/lar-dos-bigodes/analise?p=last7');
+  await expect(page).toHaveURL(/\/entrar/);
+  await page.getByLabel('E-mail').fill('analista@demo.local');
+  await page.getByLabel('Senha', { exact: true }).fill('Demo@2026');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL(/\/p\/lar-dos-bigodes\/analise\/conversao\?p=last7/);
+});
+
+test('no celular a página não rola para o lado (as tabelas rolam dentro delas)', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await login(page);
+  await page.goto('/p/patas-do-sol/analise/comportamento');
+  await expect(page.getByRole('table', { name: 'Atrito por página' })).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });

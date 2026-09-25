@@ -22,23 +22,18 @@ export function csvNumber(value: number | null | undefined): string {
 
 export function downloadCsv(filename: string, headers: string[], rows: CsvCell[][]): void {
   const csv = buildCsv(headers, rows);
-  const blob = new Blob([String.fromCharCode(0xfeff) + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename.endsWith('.csv') ? filename : `${filename}.csv`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+  downloadBlob(filename.endsWith('.csv') ? filename : `${filename}.csv`, new Blob([String.fromCharCode(0xfeff) + csv], { type: 'text/csv;charset=utf-8;' }));
 }
 
 export function downloadJson(filename: string, data: unknown): void {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8;' });
+  downloadBlob(filename.endsWith('.json') ? filename : `${filename}.json`, new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8;' }));
+}
+
+function downloadBlob(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = filename.endsWith('.json') ? filename : `${filename}.json`;
+  link.download = filename;
   document.body.appendChild(link);
   link.click();
   link.remove();

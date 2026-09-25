@@ -1,7 +1,5 @@
-import { inject } from '@angular/core';
 import type { Routes } from '@angular/router';
-import { authGuard, guestGuard, landingGuard, permissionGuard, projectGuard, unsavedChangesGuard } from './core/auth/guards';
-import { SessionService } from './core/auth/session.service';
+import { analysisLandingGuard, authGuard, guestGuard, landingGuard, permissionGuard, projectGuard, unsavedChangesGuard } from './core/auth/guards';
 
 /** O backend exige registros.view em /records/* (não basta abrigos.view). */
 const RECORDS = ['registros.view'];
@@ -61,7 +59,7 @@ export const routes: Routes = [
             loadComponent: () => import('./features/analysis/analysis.shell').then((m) => m.AnalysisShell),
             children: [
               // Links antigos (/analise?p=...) continuam abrindo a Conversão, com os filtros.
-              { path: '', pathMatch: 'full', redirectTo: () => (inject(SessionService).can('metricas.view') ? 'conversao' : 'comportamento') },
+              { path: '', pathMatch: 'full', canActivate: [analysisLandingGuard], children: [] },
               {
                 path: 'conversao',
                 canActivate: [permissionGuard],

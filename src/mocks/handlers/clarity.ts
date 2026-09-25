@@ -114,7 +114,7 @@ export const clarityHandlers = () => [
       projectId,
       tokenHint: token ? token.slice(-4) : existing!.tokenHint,
       isActive: typeof b.isActive === 'boolean' ? b.isActive : (existing?.isActive ?? true),
-      dailyCallBudget: (budget as number | undefined) ?? existing?.dailyCallBudget ?? 10,
+      dailyCallBudget: (budget as number | undefined) ?? existing?.dailyCallBudget ?? 8,
       calls: existing?.calls ?? {},
       dates: existing?.dates ?? [],
     };

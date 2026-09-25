@@ -58,12 +58,6 @@ export function formatSeconds(value: number | null): string {
   return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`;
 }
 
-/** "12,3%" com uma casa; null vira "—". */
-export function formatPctValue(value: number | null, digits = 1): string {
-  if (value === null || !Number.isFinite(value)) return '—';
-  return `${value.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits })}%`;
-}
-
 /** Caminho legível da URL (sem domínio e sem query string). */
 export function pagePath(url: string): string {
   try {
@@ -84,15 +78,22 @@ export function splitPageUrl(url: string): { path: string; host: string } {
   }
 }
 
+/** Recortes da coleta (dimensões do SYNC_PLANS do backend) em pt-BR. */
+export function dimensionLabel(key: string): string {
+  const map: Record<string, string> = { URL: 'páginas', Device: 'dispositivos', 'Source|Medium|Campaign': 'origens do tráfego' };
+  return map[key] ?? key;
+}
+
+/** Legenda dos níveis de atrito (os mesmos limites de `friction`). */
+export function frictionLegend(): string {
+  const l = FRICTION_LIMITS;
+  return `Alto a partir de: raiva ${l.rage.alta}%, cliques mortos ${l.dead.alta}%, voltas rápidas ${l.quickback.alta}%, erros ${l.errors.alta}%. Atenção a partir de ${l.rage.media}%, ${l.dead.media}%, ${l.quickback.media}% e ${l.errors.media}%.`;
+}
+
 /** Rótulos dos dispositivos que o Clarity manda (em inglês). */
 export function deviceLabel(value: string): string {
   const map: Record<string, string> = { mobile: 'Celular', pc: 'Computador', desktop: 'Computador', tablet: 'Tablet', other: 'Outro' };
   return map[value.toLowerCase()] ?? value;
-}
-
-/** Diferença em pontos percentuais entre duas coletas (null se faltar um lado). */
-export function ppDelta(current: number | null | undefined, previous: number | null | undefined): number | null {
-  return current == null || previous == null ? null : current - previous;
 }
 
 const r1 = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 10) / 10);

@@ -71,7 +71,8 @@
 - [x] Configurações → Clarity: ID do projeto, token só de escrita (mostra ••••1234), teto diário, liga/desliga, situação da cota e da última coleta.
 - [x] Quem só tem `clarity.view` recebe a lista de projetos por `GET /clarity/projects` e cai direto no Comportamento.
 - [x] Mock com 14 dias de coletas (um buraco) em dois projetos, cota por dia UTC e as mesmas validações do backend; rotas conferidas em produção (401 sem sessão, não 404).
-- [x] `npm test` (78), `npm run e2e` (37, com axe nos dois temas) e `npm run lint` passando.
+- [x] Revisão cética (3 frentes, cada achado verificado): corrigidos rolagem lateral no celular, seletores que não mostravam o valor da URL (também em Conversão, Registros manuais, Por página e Pixels), link da Análise antes do login, foco perdido nos botões, corridas ao trocar de projeto, timeout da coleta, textos enganosos, legenda do atrito e teto padrão (8, como o backend).
+- [x] `npm test` (78), `npm run e2e` (40, com axe nos dois temas) e `npm run lint` passando.
 - [ ] Ligar `CLARITY_SYNC_ENABLED=1` no servidor para ter coleta diária automática (hoje desligada em produção).
 
 ## Backend — recursos visuais (no ar desde `401eaff`)

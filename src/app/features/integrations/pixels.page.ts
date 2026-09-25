@@ -54,9 +54,9 @@ import { PixelCreateDialog, PixelEditDialog } from './pixel-dialogs';
         <div class="grid gap-3 sm:grid-cols-[14rem_1fr]">
           <label class="flex flex-col gap-1.5 text-sm font-medium">
             Grupo
-            <select [class]="selectClass" [value]="simGroup()" (change)="simGroup.set($any($event.target).value)">
+            <select [class]="selectClass" (change)="simGroup.set($any($event.target).value)">
               @for (g of groupNames(); track g) {
-                <option [value]="g">{{ g }}</option>
+                <option [value]="g" [selected]="g === simGroup()">{{ g }}</option>
               }
             </select>
           </label>
