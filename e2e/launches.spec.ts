@@ -56,3 +56,35 @@ test('link do aviso (?id=) destaca o lançamento', async ({ page }) => {
   await expect(card.getByText('Precisa de atenção', { exact: true })).toBeVisible();
   await expect(card.getByText(/resolvido/)).toBeVisible();
 });
+
+test('interruptor: desliga o projeto, desliga tudo e volta a ligar', async ({ page }) => {
+  await login(page);
+  await page.goto('/p/patas-do-sol/analise/lancamentos');
+  const box = page.locator('app-sentinel-switch');
+  await expect(box.getByText('Vigiando Abrigo Patas do Sol')).toBeVisible();
+
+  // Desligar pede confirmação, e cancelar não muda nada.
+  await box.getByRole('button', { name: 'Não vigiar este projeto' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancelar' }).click();
+  await expect(box.getByText('Vigiando Abrigo Patas do Sol')).toBeVisible();
+
+  await box.getByRole('button', { name: 'Não vigiar este projeto' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Desligar' }).click();
+  await expect(box.getByText('Abrigo Patas do Sol fora da vigilância')).toBeVisible();
+  await expect(box.getByText('Os outros projetos continuam vigiados.', { exact: false })).toBeVisible();
+
+  // Outro projeto segue vigiado: o interruptor é por projeto.
+  await page.goto('/p/lar-dos-bigodes/analise/lancamentos');
+  await expect(box.getByText('Vigiando Lar dos Bigodes')).toBeVisible();
+
+  // Chave mestra: desligar tudo esconde o interruptor do projeto e avisa na tela.
+  await box.getByRole('button', { name: 'Desligar tudo' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Desligar' }).click();
+  await expect(box.getByText('Sentinela desligada em todos os projetos')).toBeVisible();
+  await expect(box.getByRole('button', { name: 'Vigiar este projeto' })).toBeHidden();
+  await expect(page.getByText('A Sentinela está desligada', { exact: false })).toBeVisible();
+
+  // Ligar de novo não pede confirmação.
+  await box.getByRole('button', { name: 'Ligar a Sentinela' }).click();
+  await expect(box.getByText('Vigiando Lar dos Bigodes')).toBeVisible();
+});

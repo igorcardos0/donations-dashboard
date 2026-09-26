@@ -7,6 +7,11 @@ export interface MockSentinel {
   seq: number;
   alerts: SentinelAlert[];
   launches: SentinelLaunch[];
+  /**
+   * Interruptor (sentinel_settings do backend). `global: null` = sem linha, vale
+   * o padrão do servidor; aqui o padrão do mock é ligada, para a tela ter dados.
+   */
+  settings: { global: boolean | null; projects: Record<string, boolean>; updatedBy: string | null; updatedAt: string | null };
 }
 
 const MIN = 60_000;
@@ -150,7 +155,7 @@ export function seedSentinel(nowMs: number): MockSentinel {
       badStart + 3 * 60 * MIN,
     ),
   ];
-  return { seq: 10, alerts, launches };
+  return { seq: 10, alerts, launches, settings: { global: true, projects: {}, updatedBy: null, updatedAt: null } };
 }
 
 /** Checagens sintéticas (a cada 2 min) do lançamento, determinísticas. */

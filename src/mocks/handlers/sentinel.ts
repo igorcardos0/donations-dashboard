@@ -24,6 +24,29 @@ function allowedSlugs(user: MockUser): Set<string> {
   return new Set(visibleFunnels(user).map((f) => f.slug));
 }
 
+/** Mesma regra do backend: sem linha global vale o padrão; projeto sem linha entra ligado. */
+function masterOn(): boolean {
+  return db.state.sentinel.settings.global ?? true;
+}
+function watchedFor(slug: string): boolean {
+  return masterOn() && (db.state.sentinel.settings.projects[slug] ?? true);
+}
+
+function settingsDto(user: MockUser) {
+  const s = db.state.sentinel.settings;
+  const allowed = allowedSlugs(user);
+  return {
+    settings: {
+      lockedOff: false,
+      global: { enabled: masterOn(), fromEnv: s.global === null, updatedBy: s.updatedBy, updatedAt: s.updatedAt },
+      projects: Object.entries(s.projects)
+        .filter(([slug]) => user.isAdmin || allowed.has(slug))
+        .map(([slug, enabled]) => ({ slug, enabled, updatedBy: s.updatedBy, updatedAt: s.updatedAt })),
+    },
+    canEditGlobal: user.isAdmin,
+  };
+}
+
 function withLastCheck(l: SentinelLaunch): SentinelLaunch {
   advanceMockLaunch(l, now());
   return { ...l, lastCheck: mockChecks(l, now(), 1)[0] ?? null };
@@ -43,9 +66,31 @@ export const sentinelHandlers = () => [
           level: critical ? 'critical' : open.length ? 'warning' : 'ok',
           openAlerts: open.length,
           watching: s.launches.filter((l) => l.slug === f.slug && l.status === 'watching').length,
+          watched: watchedFor(f.slug),
         };
       });
-    return ok({ enabled: true, projects, api: user.isAdmin ? { level: 'ok' } : null });
+    return ok({ enabled: masterOn(), projects, api: user.isAdmin ? { level: 'ok' } : null });
+  }),
+
+  route('get', '/sentinel/settings', { perm: 'alertas.view' }, ({ user }) => ok(settingsDto(user))),
+
+  route('put', '/sentinel/settings/:slug', { perm: 'alertas.edit' }, ({ user, params, body }) => {
+    const enabled = (body as { enabled?: unknown } | null)?.enabled;
+    if (typeof enabled !== 'boolean') return failIssues('Informe se a Sentinela fica ligada.', ['enabled']);
+    const slug = String(params['slug']);
+    const s = db.state.sentinel.settings;
+    if (slug === '*') {
+      if (!user.isAdmin) return fail(403, 'Só um administrador liga ou desliga a Sentinela inteira.', 'FORBIDDEN');
+      s.global = enabled;
+    } else {
+      const funnel = db.state.funnels.find((f) => f.slug === slug);
+      if (!funnel || !canSeeFunnel(user, funnel)) return fail(404, 'Projeto não encontrado.', 'FUNNEL_NOT_FOUND');
+      s.projects[slug] = enabled;
+    }
+    s.updatedBy = user.email;
+    s.updatedAt = new Date(now()).toISOString();
+    db.save();
+    return ok(settingsDto(user));
   }),
 
   route('get', '/sentinel/alerts', { perm: 'alertas.view' }, ({ user, url }) => {

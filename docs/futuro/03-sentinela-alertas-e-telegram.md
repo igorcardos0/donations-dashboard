@@ -103,6 +103,7 @@ Cada detector é uma função pura e testada (ex.: `src/sentinel/detectors/*.ts`
   - **Abrir investigação:** a IA junta as evidências;
   - quando couber, **Reenviar envios** (S7) ou **Ver doações afetadas**, que abre Doações já filtrado.
 - **Permissões novas:** `alertas.view` (ver) e `alertas.edit` (reconhecer, silenciar, configurar limites e destinatários).
+- **Interruptor (feito em 26/09/2026):** em Análise → Lançamentos, uma **chave mestra** (só admin) e um interruptor **por projeto**. Estado na tabela `sentinel_settings`, lida pelo backend a cada 30 s; `SENTINEL_ENABLED=0` no `.env` tranca tudo desligado e o painel não liga. Desligar pede confirmação. Ver `docs/backend/02` §9.
 
 **Atualização: 60 s, não os 8 s do resto do painel.** A varredura da Sentinela roda a cada 5 min, então perguntar de 8 em 8 s custa 37 chamadas para cada achado novo. Passar `intervalMs: 60_000` no `liveQuery` (`src/app/core/realtime/live-query.ts:74`) já resolve. Depois pode virar SSE.
 
@@ -271,7 +272,7 @@ Modelo, prompts, esquema de saída e custo: ver o doc 02, §2.
 | Canal | Telegram existente (`NotificationsService`) | É o canal definitivo (§4). Falta nova tentativa, gravidade por destino, horário silencioso e escalonamento. |
 | Modo lançamento | `src/sentinel/launch.ts` (regras) + `launch.service.ts` | Abre sozinho quando uma página (domínio + 1º segmento) recebe o primeiro checkout da história, ou pelo botão. Monitor a cada 2 min: status, tempo, HTML não vazio, pixel da Meta; só https público de domínio já visto no projeto (sem rede interna). Na página, a cada 1 min: S12 e S1 com a sensibilidade de lançamento contra a referência das irmãs. Marcos de 15 min, 1 h, 6 h (inclui Clarity da URL, se houver) e 24 h com parecer por regra. |
 | Rotas | `/sentinel/status`, `/alerts`, `/alerts/:id/ack`, `/alerts/:id/silence`, `/launches`, `/launches/:id`, `/launches/:id/close`, `POST /launches` | Permissões `alertas.view` / `alertas.edit`, escopo por projeto; o alerta global da API (`*`) só para admin. Ver `docs/backend/02` §4 e §9. |
-| Painel | Análise → **Lançamentos** (`src/app/features/analysis/launches.page.ts`, `launch-card.ts`, `launch-dialog.ts`) | Selo, monitor, referência, linha do tempo dos marcos, alertas da página, "Monitorar lançamento", "Encerrar observação", `?id=` do aviso. Mock completo e e2e (`e2e/launches.spec.ts`), axe nos dois temas. |
+| Painel | Análise → **Lançamentos** (`src/app/features/analysis/launches.page.ts`, `launch-card.ts`, `launch-dialog.ts`, `sentinel-switch.ts`) | Selo, monitor, referência, linha do tempo dos marcos, alertas da página, "Monitorar lançamento", "Encerrar observação", `?id=` do aviso e o **interruptor** (chave mestra + projeto). Mock completo e e2e (`e2e/launches.spec.ts`), axe nos dois temas. |
 | Ligar com segurança | `.env` | `SENTINEL_ENABLED=1` liga; `SENTINEL_DRY_RUN=1` só registra no log o que acharia (validar as consultas em produção antes de avisar de verdade). Com a Sentinela ligada, o `ic-alerts` antigo fica calado. |
 
 ### Guardado para depois
@@ -281,11 +282,13 @@ Modelo, prompts, esquema de saída e custo: ver o doc 02, §2.
 - **§4 Telegram:** nova tentativa no envio (B-81 do doc 01), um destino por gravidade, horário silencioso, escalonamento e bot de comandos.
 - **§5 IA:** causa provável, parecer do lançamento, resumos, perguntas no bot.
 - **§6 Automações:** reenvio automático Utmify/Meta, reconsulta no gateway, checagem diária de configuração.
-- **`sentinel_settings`:** limites por projeto e destinatários (hoje os limites são os do §1, iguais para todos).
+- **`sentinel_settings`:** a tabela já existe e guarda o liga/desliga por projeto; faltam **limites por projeto** e **destinatários** (hoje os limites são os do §1, iguais para todos).
 
 ### Para subir
 
-1. Revisar e subir a branch `feat/sentinela` (a migration roda no deploy; nada muda até ligar).
-2. No `.env` do servidor: `SENTINEL_ENABLED=1` e `SENTINEL_DRY_RUN=1`; reiniciar; acompanhar `pm2 logs track-lusa-nest | grep -E "ensaio|Sentinela"` por algumas horas.
-3. Sem erros de consulta e com achados que fazem sentido: tirar o `SENTINEL_DRY_RUN` e reiniciar.
-4. No painel: `"sentinel": true` em `public/config.json` e publicar.
+1. Revisar e subir a branch `feat/sentinela` (as duas migrations rodam no deploy; nada muda até ligar).
+2. No `.env` do servidor: `SENTINEL_DRY_RUN=1` e **deixar o `SENTINEL_ENABLED` de fora** (padrão desligado); reiniciar.
+3. No painel: `"sentinel": true` em `public/config.json` e publicar. Em Análise → Lançamentos, ligar a **chave mestra** e deixar ligado **um projeto só** (desligar os outros) — é o ensaio, então nada é gravado nem enviado.
+4. Acompanhar `pm2 logs track-lusa-nest | grep -E "ensaio|Sentinela"` por algumas horas.
+5. Sem erros de consulta e com achados que fazem sentido: tirar o `SENTINEL_DRY_RUN`, reiniciar e ligar os outros projetos pelo painel.
+6. Se algum dia for preciso calar tudo sem o painel: `SENTINEL_ENABLED=0` e reiniciar.

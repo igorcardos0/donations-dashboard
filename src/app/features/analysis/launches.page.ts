@@ -17,6 +17,7 @@ import { PageHeader } from '@shared/ui/page-header';
 import { EmptyState, ErrorState } from '@shared/ui/states';
 import { LaunchCard } from './launch-card';
 import { LaunchDialog } from './launch-dialog';
+import { SentinelSwitch } from './sentinel-switch';
 
 /** Com lançamento em observação, relê a cada minuto (o servidor anda a cada 1 min). */
 const REFRESH_MS = 60_000;
@@ -27,7 +28,7 @@ const REFRESH_MS = 60_000;
  */
 @Component({
   selector: 'app-launches-page',
-  imports: [HlmButton, HlmSkeleton, NgIcon, PageHeader, EmptyState, ErrorState, LaunchCard],
+  imports: [HlmButton, HlmSkeleton, NgIcon, PageHeader, EmptyState, ErrorState, LaunchCard, SentinelSwitch],
   providers: [provideIcons({ lucidePlus, lucideRefreshCw, lucideRadar })],
   host: { class: 'flex flex-col gap-5' },
   template: `
@@ -54,10 +55,12 @@ const REFRESH_MS = 60_000;
         />
       </div>
     } @else {
+      @if (ctx.slug(); as slug) {
+        <app-sentinel-switch [slug]="slug" [projectName]="projectName()" (changed)="refreshStatus()" />
+      }
       @if (enabled() === false) {
         <p class="bg-muted/60 rounded-lg px-3 py-2 text-sm" role="note">
-          A Sentinela está <strong>desligada no servidor</strong> (SENTINEL_ENABLED): nada está sendo vigiado agora. Lançamentos pedidos aqui só começam quando ela for
-          ligada.
+          A Sentinela está <strong>desligada</strong>: nada está sendo vigiado agora. Lançamentos pedidos aqui só começam quando ela for ligada.
         </p>
       }
       @if (error() && launches()) {
@@ -106,7 +109,7 @@ export class LaunchesPage {
   readonly id = input<string>();
 
   private readonly api = inject(SentinelApi);
-  private readonly ctx = inject(ProjectContext);
+  protected readonly ctx = inject(ProjectContext);
   private readonly session = inject(SessionService);
   private readonly dialog = inject(HlmDialogService);
   private readonly confirm = inject(ConfirmService);
@@ -120,6 +123,7 @@ export class LaunchesPage {
   protected readonly now = signal(Date.now());
 
   protected readonly canEdit = computed(() => this.session.can('alertas.edit'));
+  protected readonly projectName = computed(() => this.ctx.project()?.name ?? 'este projeto');
   protected readonly selectedId = computed(() => Number(this.id()) || null);
   protected readonly watching = computed(() => (this.launches() ?? []).filter((l) => l.status === 'watching'));
   protected readonly finished = computed(() => (this.launches() ?? []).filter((l) => l.status !== 'watching'));
@@ -131,9 +135,7 @@ export class LaunchesPage {
       if (slug && this.supported) untracked(() => void this.load());
     });
     if (this.supported) {
-      firstValueFrom(this.api.status())
-        .then((s) => this.enabled.set(s.enabled))
-        .catch(() => undefined);
+      void this.refreshStatus();
       const timer = setInterval(() => {
         this.now.set(Date.now());
         if (this.watching().length && !this.loading()) void this.load();
@@ -148,6 +150,16 @@ export class LaunchesPage {
       scrolled = true;
       setTimeout(() => document.getElementById(`lancamento-${id}`)?.scrollIntoView({ block: 'start' }));
     });
+  }
+
+  /** Relê o farol depois de mexer no interruptor (a faixa "desligada" acompanha). */
+  protected async refreshStatus(): Promise<void> {
+    try {
+      const s = await firstValueFrom(this.api.status());
+      this.enabled.set(s.enabled);
+    } catch {
+      // O farol é acessório: a lista de lançamentos já mostra o erro.
+    }
   }
 
   protected alertsFor(launchId: number): SentinelAlert[] {

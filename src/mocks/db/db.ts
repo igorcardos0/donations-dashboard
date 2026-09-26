@@ -197,7 +197,16 @@ function load(): Persisted {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Persisted;
-      if (parsed.version === 1) return { ...initialState(), ...parsed, settings: { ...DEFAULT_SETTINGS, ...parsed.settings } };
+      if (parsed.version === 1) {
+        const base = initialState();
+        return {
+          ...base,
+          ...parsed,
+          settings: { ...DEFAULT_SETTINGS, ...parsed.settings },
+          // O interruptor (`sentinel.settings`) é novo: estado gravado antes dele não tem a chave.
+          sentinel: { ...base.sentinel, ...parsed.sentinel },
+        };
+      }
     }
   } catch {
     // estado corrompido: volta ao seed

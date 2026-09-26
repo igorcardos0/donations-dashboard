@@ -212,13 +212,24 @@ Os testes do mock (`src/mocks/engine/*.spec.ts`) cobrem a semântica de filtros,
 
 ## 9. Sentinela (vigia de pagamentos e modo lançamento)
 
-Backend na branch `feat/sentinela` (módulo `src/sentinel`, migration `20260926120000_add_sentinel`, só `CREATE TABLE`). Plano completo em `docs/futuro/03`.
+Backend na branch `feat/sentinela` (módulo `src/sentinel`, migrations `20260926120000_add_sentinel` e `20260926180000_add_sentinel_settings`, as duas só `CREATE TABLE`). Plano completo em `docs/futuro/03`.
 
-- **Desligada por padrão.** Depois do deploy nada muda até ligar no `.env` do servidor:
-  - `SENTINEL_ENABLED=1`: liga a varredura (5 min) e o modo lançamento (1 min). Com ela ligada, o `ic-alerts` antigo fica calado (a Sentinela cobre o mesmo sinal).
+**Interruptor no painel.** Quem liga e desliga a Sentinela no dia a dia é o painel, em Análise → Lançamentos: uma **chave mestra** (só admin) e um interruptor **por projeto** (`alertas.edit` + escopo). O estado fica na tabela `sentinel_settings`, e o backend relê a cada 30 s, no boot e logo depois de cada gravação.
+
+| `SENTINEL_ENABLED` no `.env` | O que vale |
+|---|---|
+| ausente | Padrão desligado; o painel liga quando quiser. |
+| `1` | Padrão ligado enquanto ninguém mexeu no painel; depois o painel manda. |
+| `0` | **Trancada desligada.** O painel não liga (`409 SENTINEL_LOCKED_OFF`) e a tela explica que é preciso liberar no `.env`. É o kill switch do servidor, fora do alcance de uma conta do painel invadida. |
+
+Projeto **sem linha** na tabela entra vigiado quando a chave mestra está ligada — um projeto novo não passa a ser ignorado em silêncio. Projeto desligado sai da varredura de 5 min e tem os lançamentos parados; os alertas já abertos ficam como estão (ninguém "resolve" um problema só porque pararam de olhar).
+
+- **Desligada por padrão.** Depois do deploy nada muda até ligar (no painel ou no `.env`):
+  - `SENTINEL_ENABLED=1`: padrão ligado para a varredura (5 min) e o modo lançamento (1 min). Com a Sentinela ligada, o `ic-alerts` antigo fica calado (a Sentinela cobre o mesmo sinal).
   - `SENTINEL_DRY_RUN=1`: **ensaio** — roda tudo e só escreve no log (`pm2 logs track-lusa-nest | grep ensaio`) o que acharia, sem gravar alerta nem mandar mensagem. Recomendado nas primeiras horas.
   - `SENTINEL_LAUNCH_AUTO=0`: não abrir observação sozinha para página nova (padrão: abre).
   - `SENTINEL_WATCH_URLS="slug|https://…,slug|https://…"`: páginas vigiadas sempre pelo monitor sintético.
   - `PANEL_URL=https://…`: link do painel nas mensagens.
   - Avisos saem pelo Telegram já configurado (`TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID`).
 - **No painel:** aba **Análise → Lançamentos** (`alertas.view`; editar com `alertas.edit`), atrás de `features.sentinel` no `config.json` — ligar depois do deploy do backend.
+- **Rotas do interruptor:** `GET /sentinel/settings` (`alertas.view`; devolve a chave mestra, os projetos com escolha gravada, `lockedOff` e `canEditGlobal`) e `PUT /sentinel/settings/:slug` (`alertas.edit`; `*` é a chave mestra e exige admin, um slug exige escopo). Corpo: `{ "enabled": true }`.

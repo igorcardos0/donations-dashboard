@@ -1,4 +1,4 @@
-import type { LaunchMilestone, LaunchMilestoneKey, SentinelLaunch, SentinelSignal } from '@core/models';
+import type { LaunchMilestone, LaunchMilestoneKey, SentinelLaunch, SentinelSettings, SentinelSignal } from '@core/models';
 
 /** Nome de cada sinal da Sentinela na interface (docs/futuro/03 §1). */
 export const SIGNAL_LABELS: Record<SentinelSignal, string> = {
@@ -65,4 +65,20 @@ export function launchBadge(l: Pick<SentinelLaunch, 'status' | 'verdict' | 'ends
   if (l.status === 'watching') return { text: `Em observação · ${remainingLabel(l.endsAt, nowMs)}`, tone: 'info' };
   if (l.status === 'closed') return { text: 'Observação encerrada', tone: 'muted' };
   return l.verdict === 'attention' ? { text: 'Precisa de atenção', tone: 'warning' } : { text: 'Saudável', tone: 'good' };
+}
+
+/**
+ * Interruptor: este projeto está sendo vigiado? Mesma regra do backend
+ * (`sentinelEnabledFor`): a chave mestra manda, e projeto sem linha própria
+ * entra ligado — um projeto novo não passa a ser ignorado em silêncio.
+ */
+export function projectWatched(settings: SentinelSettings, slug: string): boolean {
+  if (settings.lockedOff || !settings.global.enabled) return false;
+  return settings.projects.find((p) => p.slug === slug)?.enabled ?? true;
+}
+
+/** Texto sob a chave mestra: de onde vem o valor de agora. */
+export function masterSwitchHint(settings: SentinelSettings): string | null {
+  if (settings.global.fromEnv) return 'Ainda vale o padrão do servidor. A primeira mudança aqui passa a valer para todos os projetos.';
+  return settings.global.updatedBy ? `Última mudança por ${settings.global.updatedBy}.` : null;
 }

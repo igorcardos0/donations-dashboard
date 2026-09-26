@@ -84,8 +84,40 @@ export interface SentinelLaunchDetail {
 }
 
 export interface SentinelStatus {
-  /** false = SENTINEL_ENABLED desligado no servidor (nada é vigiado). */
+  /** false = a Sentinela está desligada (pelo interruptor ou pelo .env): nada é vigiado. */
   enabled: boolean;
-  projects: { slug: string; name: string; level: 'ok' | SentinelSeverity; openAlerts: number; watching: number }[];
+  projects: {
+    slug: string;
+    name: string;
+    level: 'ok' | SentinelSeverity;
+    openAlerts: number;
+    watching: number;
+    /** Este projeto está no ar para a Sentinela (chave mestra ligada + interruptor do projeto). */
+    watched: boolean;
+  }[];
   api: { level: 'ok' | 'critical' } | null;
+}
+
+/** Interruptor da Sentinela: chave mestra (`*`) e os projetos com linha própria. */
+export interface SentinelSettings {
+  /**
+   * SENTINEL_ENABLED=0 no servidor: trancada desligada, e o painel não liga.
+   * Só quem tem acesso ao `.env` libera.
+   */
+  lockedOff: boolean;
+  global: {
+    enabled: boolean;
+    /** true = ainda não há linha no banco; vale o padrão do `.env`. */
+    fromEnv: boolean;
+    updatedBy: string | null;
+    updatedAt: string | null;
+  };
+  /** Só os projetos com escolha gravada; sem linha = vigiado, com a mestra ligada. */
+  projects: { slug: string; enabled: boolean; updatedBy: string | null; updatedAt: string | null }[];
+}
+
+export interface SentinelSettingsResponse {
+  settings: SentinelSettings;
+  /** Só admin liga/desliga a chave mestra. */
+  canEditGlobal: boolean;
 }

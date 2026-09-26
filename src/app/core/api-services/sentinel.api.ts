@@ -1,6 +1,6 @@
 import { Service, inject } from '@angular/core';
 import { type Observable, map } from 'rxjs';
-import type { SentinelAlert, SentinelLaunch, SentinelLaunchDetail, SentinelStatus } from '@core/models';
+import type { SentinelAlert, SentinelLaunch, SentinelLaunchDetail, SentinelSettingsResponse, SentinelStatus } from '@core/models';
 import { ApiClient } from '../api/api-client';
 
 /** /sentinel/* — vigia de pagamentos e modo lançamento (alertas.view / alertas.edit). */
@@ -10,6 +10,16 @@ export class SentinelApi {
 
   status(): Observable<SentinelStatus> {
     return this.api.get<SentinelStatus>('/sentinel/status');
+  }
+
+  /** Interruptor: chave mestra + os projetos com escolha gravada. */
+  settings(): Observable<SentinelSettingsResponse> {
+    return this.api.get<SentinelSettingsResponse>('/sentinel/settings');
+  }
+
+  /** Liga/desliga a Sentinela. `'*'` é a chave mestra (só admin). */
+  setEnabled(slug: string, enabled: boolean): Observable<SentinelSettingsResponse> {
+    return this.api.put<SentinelSettingsResponse>(`/sentinel/settings/${encodeURIComponent(slug)}`, { enabled });
   }
 
   alerts(q: { slug?: string; status?: 'open' | 'resolved' | 'all'; launchId?: number; limit?: number }): Observable<SentinelAlert[]> {

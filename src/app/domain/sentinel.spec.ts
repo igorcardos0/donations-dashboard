@@ -1,4 +1,5 @@
-import { launchBadge, milestoneStates, remainingLabel, signalLabel } from './sentinel';
+import type { SentinelSettings } from '@core/models';
+import { launchBadge, masterSwitchHint, milestoneStates, projectWatched, remainingLabel, signalLabel } from './sentinel';
 
 const start = '2026-09-25T12:00:00.000Z';
 const t = (min: number) => new Date(start).getTime() + min * 60_000;
@@ -31,5 +32,49 @@ describe('Sentinela no painel', () => {
     expect(launchBadge({ status: 'done', verdict: 'ok', endsAt }, t(2000))).toEqual({ text: 'Saudável', tone: 'good' });
     expect(launchBadge({ status: 'done', verdict: 'attention', endsAt }, t(2000)).tone).toBe('warning');
     expect(launchBadge({ status: 'closed', verdict: null, endsAt }, t(100)).tone).toBe('muted');
+  });
+});
+
+describe('interruptor da Sentinela', () => {
+  const s = (over: Partial<SentinelSettings> = {}): SentinelSettings => ({
+    lockedOff: false,
+    global: { enabled: true, fromEnv: false, updatedBy: 'admin@demo.local', updatedAt: '2026-09-26T12:00:00.000Z' },
+    projects: [],
+    ...over,
+  });
+
+  it('projeto sem linha própria entra vigiado', () => {
+    expect(projectWatched(s(), 'projeto-novo')).toBe(true);
+  });
+
+  it('projeto marcado como desligado não é vigiado, e os outros continuam', () => {
+    const settings = s({ projects: [{ slug: 'patas-do-sol', enabled: false, updatedBy: null, updatedAt: null }] });
+    expect(projectWatched(settings, 'patas-do-sol')).toBe(false);
+    expect(projectWatched(settings, 'cdm-mili')).toBe(true);
+  });
+
+  it('chave mestra desligada desliga todos, mesmo os marcados como ligados', () => {
+    const settings = s({
+      global: { enabled: false, fromEnv: false, updatedBy: null, updatedAt: null },
+      projects: [{ slug: 'patas-do-sol', enabled: true, updatedBy: null, updatedAt: null }],
+    });
+    expect(projectWatched(settings, 'patas-do-sol')).toBe(false);
+  });
+
+  it('trancada no servidor vence o painel', () => {
+    expect(projectWatched(s({ lockedOff: true }), 'patas-do-sol')).toBe(false);
+  });
+
+  it('sem linha no banco, a dica diz que vale o padrão do servidor', () => {
+    const hint = masterSwitchHint(s({ global: { enabled: false, fromEnv: true, updatedBy: null, updatedAt: null } }));
+    expect(hint).toContain('padrão do servidor');
+  });
+
+  it('com linha no banco, a dica diz quem mudou', () => {
+    expect(masterSwitchHint(s())).toBe('Última mudança por admin@demo.local.');
+  });
+
+  it('sem quem mudou, não inventa dica', () => {
+    expect(masterSwitchHint(s({ global: { enabled: true, fromEnv: false, updatedBy: null, updatedAt: null } }))).toBeNull();
   });
 });
