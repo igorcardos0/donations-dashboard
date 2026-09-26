@@ -3,5 +3,5 @@
   "webhookPublicBaseUrl": "https://hooks.example.com",
   "authMode": "bearer",
   "realtimeMs": 8000,
-  "features": { "stats": true, "recordSort": true, "modules": true, "recordById": true, "tokenUsage": true, "sentinel": false }
+  "features": { "stats": true, "recordSort": true, "modules": true, "recordById": true, "tokenUsage": true, "sentinel": true }
 }

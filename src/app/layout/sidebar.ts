@@ -7,6 +7,7 @@ import { HlmSidebarImports } from '@spartan-ng/helm/sidebar';
 import { SessionService } from '@core/auth/session.service';
 import { ProjectContext } from '@core/project/project-context';
 import { ProjectsStore } from '@core/project/projects.store';
+import { RUNTIME_CONFIG } from '@core/config/runtime-config';
 import { ORG_NAV, type NavItem, projectNav } from './nav';
 import { NAV_ICONS } from './nav-icons';
 
@@ -117,6 +118,7 @@ import { NAV_ICONS } from './nav-icons';
 })
 export class AppSidebar {
   private readonly session = inject(SessionService);
+  private readonly features = inject(RUNTIME_CONFIG).features;
   private readonly ctx = inject(ProjectContext);
   private readonly store = inject(ProjectsStore);
   private readonly router = inject(Router);
@@ -153,7 +155,7 @@ export class AppSidebar {
   private allowed(items: NavItem[]): NavItem[] {
     this.session.user();
     return items
-      .filter((i) => this.session.canAny(i.anyOf))
+      .filter((i) => this.session.canAny(i.anyOf) && (!i.feature || this.features[i.feature]))
       .map((i) => ({ ...i, children: i.children?.filter((c) => this.session.canAny(c.anyOf)) }));
   }
 }

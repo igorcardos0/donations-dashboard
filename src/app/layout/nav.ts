@@ -1,4 +1,5 @@
 import type { ProjectModules } from '@core/models';
+import type { RuntimeConfig } from '@core/config/runtime-config';
 
 export interface NavItem {
   label: string;
@@ -8,6 +9,11 @@ export interface NavItem {
   anyOf: string[];
   children?: NavItem[];
   exact?: boolean;
+  /**
+   * Só aparece com esta opção ligada no `config.json`. Sem isso, admin (que tem
+   * todas as permissões) veria um item que só leva a "ainda não está no servidor".
+   */
+  feature?: keyof RuntimeConfig['features'];
 }
 
 export function projectNav(modules: ProjectModules): NavItem[] {
@@ -31,7 +37,7 @@ export function projectNav(modules: ProjectModules): NavItem[] {
 }
 
 export const ORG_NAV: NavItem[] = [
-  { label: 'Alertas', icon: 'lucideBell', path: '/alertas', anyOf: ['alertas.view'] },
+  { label: 'Alertas', icon: 'lucideBell', path: '/alertas', anyOf: ['alertas.view'], feature: 'sentinel' },
   { label: 'Projetos', icon: 'lucideFolderKanban', path: '/projetos', anyOf: ['abrigos.view'] },
   {
     label: 'Integrações',

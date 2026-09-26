@@ -26,6 +26,7 @@ import { ThemeService } from '@core/theme/theme.service';
 import { donorName } from '@domain/record-rules';
 import { formatMoney } from '@domain/money';
 import { formatWall } from '@domain/dates';
+import { RUNTIME_CONFIG } from '@core/config/runtime-config';
 import { ORG_NAV, projectNav } from './nav';
 import { ProjectSwitch } from './project-switch';
 import { NAV_ICONS } from './nav-icons';
@@ -114,6 +115,7 @@ import { NAV_ICONS } from './nav-icons';
 })
 export class CommandPalette {
   protected readonly session = inject(SessionService);
+  private readonly features = inject(RUNTIME_CONFIG).features;
   protected readonly theme = inject(ThemeService);
   protected readonly live = inject(LiveService);
   private readonly router = inject(Router);
@@ -138,7 +140,7 @@ export class CommandPalette {
           .map((i) => ({ ...i, path: `/p/${slug}/${i.path}` }))
       : [];
     const org = ORG_NAV.flatMap((i) => (i.children?.length ? i.children : [i]));
-    return [...proj, ...org].filter((i) => this.session.canAny(i.anyOf));
+    return [...proj, ...org].filter((i) => this.session.canAny(i.anyOf) && (!i.feature || this.features[i.feature]));
   });
 
   /** Busca de doador no projeto atual (3+ caracteres). */
