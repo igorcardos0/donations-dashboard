@@ -2,6 +2,8 @@ import { Component, inject, viewChild } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { HlmSidebarImports } from '@spartan-ng/helm/sidebar';
 import { ProjectsStore } from '@core/project/projects.store';
+import { SentinelStore } from '@core/sentinel/sentinel.store';
+import { CriticalBanner } from './critical-banner';
 import { AppSidebar } from './sidebar';
 import { CommandPalette } from './command-palette';
 import { Topbar } from './topbar';
@@ -9,7 +11,7 @@ import { Topbar } from './topbar';
 /** Estrutura da área logada: menu lateral + topo + conteúdo. */
 @Component({
   selector: 'app-shell',
-  imports: [HlmSidebarImports, RouterOutlet, AppSidebar, Topbar, CommandPalette],
+  imports: [HlmSidebarImports, RouterOutlet, AppSidebar, Topbar, CommandPalette, CriticalBanner],
   template: `
     <a
       href="#conteudo"
@@ -21,6 +23,7 @@ import { Topbar } from './topbar';
       <main hlmSidebarInset class="min-w-0">
         <app-topbar (openPalette)="palette().setOpen(true)" />
         <div id="conteudo" class="mx-auto w-full max-w-[1400px] flex-1 px-3 py-5 sm:px-6 sm:py-6" tabindex="-1">
+          <app-critical-banner />
           <router-outlet />
         </div>
       </main>
@@ -33,5 +36,7 @@ export class AppShell {
 
   constructor() {
     void inject(ProjectsStore).ensureLoaded();
+    // Um só polling do farol (60 s) alimenta o sino, a faixa e os cartões.
+    inject(SentinelStore).start();
   }
 }

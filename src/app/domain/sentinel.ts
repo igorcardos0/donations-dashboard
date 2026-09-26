@@ -1,4 +1,4 @@
-import type { LaunchMilestone, LaunchMilestoneKey, SentinelLaunch, SentinelSettings, SentinelSignal } from '@core/models';
+import type { LaunchMilestone, LaunchMilestoneKey, SentinelAlert, SentinelLaunch, SentinelSettings, SentinelSignal } from '@core/models';
 
 /** Nome de cada sinal da Sentinela na interface (docs/futuro/03 §1). */
 export const SIGNAL_LABELS: Record<SentinelSignal, string> = {
@@ -81,4 +81,74 @@ export function projectWatched(settings: SentinelSettings, slug: string): boolea
 export function masterSwitchHint(settings: SentinelSettings): string | null {
   if (settings.global.fromEnv) return 'Ainda vale o padrão do servidor. A primeira mudança aqui passa a valer para todos os projetos.';
   return settings.global.updatedBy ? `Última mudança por ${settings.global.updatedBy}.` : null;
+}
+
+/** Silenciado agora? (o backend guarda até quando, não um liga/desliga.) */
+export function isSilenced(a: Pick<SentinelAlert, 'silencedUntil'>, nowMs: number): boolean {
+  return !!a.silencedUntil && new Date(a.silencedUntil).getTime() > nowMs;
+}
+
+export type AlertTone = 'critical' | 'warning' | 'resolved' | 'muted';
+
+/**
+ * Como o alerta aparece na Central: um estado só, na ordem em que importa —
+ * resolvido, silenciado, reconhecido, e só então a gravidade.
+ */
+export function alertState(a: SentinelAlert, nowMs: number): { tone: AlertTone; label: string } {
+  if (a.status === 'resolved') return { tone: 'resolved', label: 'Resolvido' };
+  if (isSilenced(a, nowMs)) return { tone: 'muted', label: 'Silenciado' };
+  if (a.acknowledgedAt) return { tone: a.severity === 'critical' ? 'critical' : 'warning', label: 'Visto' };
+  return a.severity === 'critical' ? { tone: 'critical', label: 'Crítico' } : { tone: 'warning', label: 'Atenção' };
+}
+
+/** Peso de ordenação: o que exige ação primeiro, o que já foi tratado no fim. */
+function alertRank(a: SentinelAlert, nowMs: number): number {
+  if (a.status === 'resolved') return 4;
+  if (isSilenced(a, nowMs)) return 3;
+  if (a.acknowledgedAt) return 2;
+  return a.severity === 'critical' ? 0 : 1;
+}
+
+/** Não mexe na lista recebida. Empate pelo mais recente. */
+export function sortAlerts(list: readonly SentinelAlert[], nowMs: number): SentinelAlert[] {
+  return [...list].sort((a, b) => alertRank(a, nowMs) - alertRank(b, nowMs) || b.lastSeenAt.localeCompare(a.lastSeenAt));
+}
+
+/**
+ * Recorte do alerta em português. O backend manda `""` (projeto inteiro),
+ * `gateway:woovi`, `utmify`, `meta`, `page:dominio/slug` ou `url:https://…`.
+ */
+export function scopeLabel(scope: string): string | null {
+  if (!scope) return null;
+  const [kind, ...rest] = scope.split(':');
+  const value = rest.join(':');
+  switch (kind) {
+    case 'gateway':
+      return `Gateway ${value}`;
+    case 'page':
+      return `Página ${value}`;
+    case 'url':
+      return value;
+    case 'utmify':
+      return 'Envio para a Utmify';
+    case 'meta':
+      return 'Envio para a Meta';
+    default:
+      return scope;
+  }
+}
+
+/** Sinais em que "Ver doações" ajuda: o problema aparece na lista de registros. */
+const RECORD_SIGNALS: ReadonlySet<string> = new Set([
+  'checkouts_sem_pagamento',
+  'pagamentos_parados',
+  'gateway_parado',
+  'envio_falhando',
+  'valor_fora',
+  'pico_checkouts',
+  'identificacao_ruim',
+]);
+
+export function showsRecordsLink(a: Pick<SentinelAlert, 'signal' | 'slug'>): boolean {
+  return a.slug !== '*' && RECORD_SIGNALS.has(a.signal);
 }

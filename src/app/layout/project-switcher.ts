@@ -21,7 +21,7 @@ import { ProjectSwitch } from './project-switch';
         hlmBtn
         hlmPopoverTrigger
         variant="ghost"
-        class="h-9 max-w-[11rem] min-w-0 gap-2 px-2 sm:max-w-[16rem]"
+        class="h-9 max-w-[10rem] min-w-0 gap-2 px-2 sm:max-w-[16rem]"
         aria-label="Trocar de projeto"
         [attr.aria-expanded]="open()"
       >
@@ -29,7 +29,7 @@ import { ProjectSwitch } from './project-switch';
           {{ initials() }}
         </span>
         <span class="flex min-w-0 flex-col items-start leading-tight">
-          <span class="max-w-[6.5rem] truncate text-sm font-medium sm:max-w-[11rem]">{{ current()?.name ?? 'Selecionar projeto' }}</span>
+          <span class="max-w-[5.25rem] truncate text-sm font-medium sm:max-w-[11rem]">{{ current()?.name ?? 'Selecionar projeto' }}</span>
         </span>
         @if (current(); as p) {
           <span class="text-muted-foreground border-border hidden rounded border px-1 text-[10px] font-medium sm:inline">{{ p.region }}</span>

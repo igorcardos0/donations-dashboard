@@ -33,4 +33,8 @@
 | Sentinel | **Sentinela** | O vigia de pagamentos (compara cada projeto com ele mesmo) |
 | Launch watch | **Lançamento em observação** | Página nova vigiada por 24 h |
 | Milestone | **Marco** | 15 min, 1 h, 6 h e 24 h, cada um com parecer |
+| Alert center | **Central de alertas** | A tela `/alertas` |
+| Acknowledge | **Vi** (botão) / **Visto** (estado) | Nunca "reconhecer": ninguém fala assim |
+| Silence / mute | **Silenciar** | 1, 6 ou 24 h; some do aviso, fica na Central |
+| Beacon / status light | **Farol** | Verde, laranja ou vermelho por projeto |
 | Synthetic check | **Monitor da página** | O painel abre a página a cada 2 min e confere se está no ar |

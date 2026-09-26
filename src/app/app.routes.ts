@@ -94,6 +94,13 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'alertas',
+        canActivate: [permissionGuard],
+        data: { anyOf: ['alertas.view'] },
+        loadComponent: () => import('./features/alerts/alerts.page').then((m) => m.AlertsPage),
+        title: 'Central de alertas',
+      },
+      {
         path: 'projetos',
         canActivate: [permissionGuard],
         data: { anyOf: ['abrigos.view'] },

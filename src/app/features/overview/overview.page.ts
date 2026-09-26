@@ -20,6 +20,7 @@ import { bucketFor, effectiveWindow, periodRange, previousWindow } from '@domain
 import { URL_KEYS, periodSummary, utmifyOffsetFor } from '@domain/records-filters';
 import { KpiCard } from '@shared/ui/kpi-card';
 import { PageHeader } from '@shared/ui/page-header';
+import { SentinelBeacon } from '@shared/ui/sentinel-beacon';
 import { PeriodPicker, type PeriodValue } from '@shared/ui/period-picker';
 import { ErrorState } from '@shared/ui/states';
 import { CompositionCard } from './composition-card';
@@ -38,6 +39,7 @@ const CARD = 'bg-card text-card-foreground ring-foreground/10 rounded-xl p-4 rin
   selector: 'app-overview-page',
   imports: [
     PageHeader,
+    SentinelBeacon,
     PeriodPicker,
     KpiCard,
     ErrorState,
@@ -54,6 +56,9 @@ const CARD = 'bg-card text-card-foreground ring-foreground/10 rounded-xl p-4 rin
   host: { class: 'flex flex-col gap-5' },
   template: `
     <app-page-header title="Visão geral" [description]="subtitle()">
+      @if (ctx.slug(); as slug) {
+        <app-sentinel-beacon [slug]="slug" />
+      }
       <app-period-picker [value]="periodValue()" [projectOffset]="ctx.utmifyOffset()" (changed)="setPeriod($event)" />
       <a hlmBtn variant="outline" [routerLink]="['..', 'doacoes']" [queryParams]="periodParams()">
         Ver doações <ng-icon name="lucideArrowRight" />

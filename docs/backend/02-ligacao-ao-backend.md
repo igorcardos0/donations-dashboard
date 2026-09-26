@@ -231,5 +231,6 @@ Projeto **sem linha** na tabela entra vigiado quando a chave mestra está ligada
   - `SENTINEL_WATCH_URLS="slug|https://…,slug|https://…"`: páginas vigiadas sempre pelo monitor sintético.
   - `PANEL_URL=https://…`: link do painel nas mensagens.
   - Avisos saem pelo Telegram já configurado (`TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID`).
-- **No painel:** aba **Análise → Lançamentos** (`alertas.view`; editar com `alertas.edit`), atrás de `features.sentinel` no `config.json` — ligar depois do deploy do backend.
+- **No painel:** **Central de alertas** (`/alertas`) e aba **Análise → Lançamentos** (`alertas.view`; editar com `alertas.edit`), atrás de `features.sentinel` no `config.json` — ligar depois do deploy do backend.
+- **A Central não precisa de nada novo:** usa `GET /sentinel/status` (farol, a cada 60 s), `GET /sentinel/alerts?slug=&status=&limit=`, `POST /sentinel/alerts/:id/ack` e `POST /sentinel/alerts/:id/silence`. O filtro por tipo de problema é feito no navegador — a rota não recebe `signal`.
 - **Rotas do interruptor:** `GET /sentinel/settings` (`alertas.view`; devolve a chave mestra, os projetos com escolha gravada, `lockedOff` e `canEditGlobal`) e `PUT /sentinel/settings/:slug` (`alertas.edit`; `*` é a chave mestra e exige admin, um slug exige escopo). Corpo: `{ "enabled": true }`.

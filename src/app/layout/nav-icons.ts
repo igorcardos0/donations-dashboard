@@ -1,4 +1,5 @@
 import {
+  lucideBell,
   lucideChartLine,
   lucideFileText,
   lucideFolderKanban,
@@ -16,6 +17,7 @@ import {
 /** Ícones usados pela navegação (sidebar e paleta de comandos). */
 export const NAV_ICONS = {
   lucideLayoutDashboard,
+  lucideBell,
   lucideHandCoins,
   lucideChartLine,
   lucideSettings,

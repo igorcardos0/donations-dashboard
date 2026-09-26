@@ -11,7 +11,8 @@
 | F6 | Registros manuais, Atribuição do app, Análise/Oportunidades | ✅ |
 | F7 | Endurecimento: auditoria de acessibilidade, performance, conexão real via `start:real`, contrato contra o backend real | ✅ (a virada depende do backend: docs 01, 03–07) |
 | F8 | Comportamento na página (Microsoft Clarity) na Análise, seção Clarity nas Configurações e exportação para IA | ✅ |
-| F9 | Sentinela (vigia de pagamentos) e modo lançamento de 24 h — backend na branch `feat/sentinela`, painel em Análise → Lançamentos (docs/futuro/03 §1–§2) | ✅ (subir o backend e ligar; §3–§6 guardados no doc) |
+| F9 | Sentinela (vigia de pagamentos) e modo lançamento de 24 h — backend na branch `feat/sentinela`, painel em Análise → Lançamentos (docs/futuro/03 §1–§2) | ✅ (subir o backend e ligar) |
+| F10 | Interruptor da Sentinela (chave mestra + por projeto) e **Central de alertas**: `/alertas`, sino, farol e faixa de crítico (docs/futuro/03 §3) | ✅ (falta som/notificação do navegador; §4–§6 guardados no doc) |
 
 ## Critérios de aceite do F3 (verificados)
 
@@ -62,6 +63,16 @@
 - [x] **Conexão real:** `npm run contract` (só leitura) para rodar contra o backend com um token. Não foi rodado aqui: não há banco local e o `.env` do backend aponta para dados reais.
 - [x] Trocar de projeto com alterações não salvas pergunta antes (registro central `UnsavedChanges`).
 - [x] `npm test` (72), `npm run e2e` (32, com a auditoria axe) e `npm run lint` passando.
+
+## Critérios de aceite do F10 (verificados)
+
+- [x] **Interruptor** em Análise → Lançamentos: chave mestra (só admin) e por projeto (`alertas.edit` + escopo), gravado em `sentinel_settings`. Desligar pede confirmação. `SENTINEL_ENABLED=0` no servidor tranca desligado e a tela explica.
+- [x] **Central de alertas** (`/alertas`, `alertas.view`): ordem por urgência (crítico → atenção → visto → silenciado → resolvido), filtros de situação, projeto e tipo de problema (situação e projeto na URL e no backend; tipo filtrado no navegador), "Vi" e "Silenciar 1/6/24 h" (`alertas.edit`), atalhos para o lançamento e para Doações.
+- [x] **Sino** no topo com o total de abertos (o número entra no rótulo, porque o selo é `aria-hidden`), **farol** por projeto na Visão geral e nos Projetos, **faixa** de crítico no projeto atual (`role="status"`, não `alert`: o estado já estava lá antes de a pessoa chegar).
+- [x] Um só polling de 60 s (`SentinelStore`) alimenta sino, faixa e farol — não os 8 s do resto do painel, porque a varredura do servidor roda a cada 5 min. Mexer no interruptor atualiza na hora, sem esperar o tick.
+- [x] Sentinela desligada: a Central explica, o sino muda de ícone e rótulo e para de contar, e o farol some.
+- [x] Fora da v1, por dependerem do backend: "Abrir investigação" (§5, IA) e "Reenviar envios" (§6).
+- [x] `npm test` (96), `npm run lint` e `npm run e2e` (53, com axe nos dois temas em `/alertas` e nos seus filtros) passando.
 
 ## Critérios de aceite do F8 (verificados)
 

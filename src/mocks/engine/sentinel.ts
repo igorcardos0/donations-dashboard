@@ -139,6 +139,19 @@ export function seedSentinel(nowMs: number): MockSentinel {
       },
       nowMs,
     ),
+    // Crítico aberto e sem lançamento: é o que faz o sino contar, a faixa vermelha
+    // aparecer e o farol do projeto ficar vermelho na Central e nos Projetos.
+    alert(
+      {
+        id: 4,
+        slug: 'patas-do-sol',
+        signal: 'pagamentos_parados',
+        severity: 'critical',
+        title: 'Nenhum pagamento há 42 min',
+        details: ['Normal para este dia e horário: 6 a 10 pagos.', 'Checkouts continuam chegando (23).'],
+      },
+      nowMs - 42 * MIN,
+    ),
     alert(
       {
         id: 3,

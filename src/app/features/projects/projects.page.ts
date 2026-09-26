@@ -16,6 +16,7 @@ import { todaySp } from '@domain/dates';
 import { formatInt, formatMoney } from '@domain/money';
 import { resolveModules } from '@domain/project-modules';
 import { PageHeader } from '@shared/ui/page-header';
+import { SentinelBeacon } from '@shared/ui/sentinel-beacon';
 import { EmptyState, ErrorState } from '@shared/ui/states';
 
 const PROVIDER_LABELS: Record<string, string> = {
@@ -27,7 +28,7 @@ const PROVIDER_LABELS: Record<string, string> = {
 /** Lista de projetos — o formulário gigante do painel antigo vira assistente + configurações por seção. */
 @Component({
   selector: 'app-projects-page',
-  imports: [PageHeader, HlmButton, HlmSkeleton, HlmSwitch, NgIcon, RouterLink, EmptyState, ErrorState],
+  imports: [PageHeader, HlmButton, HlmSkeleton, HlmSwitch, NgIcon, RouterLink, EmptyState, ErrorState, SentinelBeacon],
   providers: [provideIcons({ lucidePlus, lucideSearch, lucideArrowRight, lucideSettings, lucideCircleCheck, lucideCircleMinus })],
   host: { class: 'flex flex-col gap-5' },
   template: `
@@ -87,6 +88,9 @@ const PROVIDER_LABELS: Record<string, string> = {
                 <ng-icon [name]="p.isActive ? 'lucideCircleCheck' : 'lucideCircleMinus'" class="text-[12px]" />{{ p.isActive ? 'Ativo' : 'Inativo' }}
               </span>
             </div>
+
+            <!-- Sem link: o nome do projeto já cobre o cartão inteiro com ::after. -->
+            <app-sentinel-beacon [slug]="p.slug" [asLink]="false" />
 
             <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
               <div>

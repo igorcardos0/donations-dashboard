@@ -31,6 +31,7 @@ export function projectNav(modules: ProjectModules): NavItem[] {
 }
 
 export const ORG_NAV: NavItem[] = [
+  { label: 'Alertas', icon: 'lucideBell', path: '/alertas', anyOf: ['alertas.view'] },
   { label: 'Projetos', icon: 'lucideFolderKanban', path: '/projetos', anyOf: ['abrigos.view'] },
   {
     label: 'Integrações',

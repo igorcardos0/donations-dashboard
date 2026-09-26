@@ -7,13 +7,14 @@ import { HlmSidebarTrigger } from '@spartan-ng/helm/sidebar';
 import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import { ProjectsStore } from '@core/project/projects.store';
 import { ThemeService } from '@core/theme/theme.service';
+import { AlertsBell } from './alerts-bell';
 import { LiveIndicator } from './live-indicator';
 import { ProjectSwitcher } from './project-switcher';
 import { UserMenu } from './user-menu';
 
 @Component({
   selector: 'app-topbar',
-  imports: [HlmButton, HlmKbd, HlmSidebarTrigger, HlmTooltip, NgIcon, LiveIndicator, ProjectSwitcher, UserMenu],
+  imports: [HlmButton, HlmKbd, HlmSidebarTrigger, HlmTooltip, NgIcon, AlertsBell, LiveIndicator, ProjectSwitcher, UserMenu],
   providers: [provideIcons({ lucideSearch, lucideSun, lucideMoon })],
   host: {
     class:
@@ -44,6 +45,7 @@ import { UserMenu } from './user-menu';
     <button hlmBtn variant="ghost" size="icon" type="button" class="md:hidden" aria-label="Buscar" (click)="openPalette.emit()">
       <ng-icon name="lucideSearch" />
     </button>
+    <app-alerts-bell />
     <button
       hlmBtn
       variant="ghost"

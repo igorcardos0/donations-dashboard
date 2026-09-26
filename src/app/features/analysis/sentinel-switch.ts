@@ -8,6 +8,7 @@ import type { SentinelSettings } from '@core/models';
 import { SentinelApi } from '@core/api-services/sentinel.api';
 import { toApiError } from '@core/api/api-error';
 import { SessionService } from '@core/auth/session.service';
+import { SentinelStore } from '@core/sentinel/sentinel.store';
 import { masterSwitchHint, projectWatched } from '@domain/sentinel';
 import { ConfirmService } from '@shared/ui/confirm-dialog';
 
@@ -77,6 +78,7 @@ export class SentinelSwitch {
   private readonly api = inject(SentinelApi);
   private readonly session = inject(SessionService);
   private readonly confirm = inject(ConfirmService);
+  private readonly store = inject(SentinelStore);
 
   protected readonly settings = signal<SentinelSettings | null>(null);
   protected readonly canEditGlobal = signal(false);
@@ -143,6 +145,9 @@ export class SentinelSwitch {
       toast.success(enabled ? 'Sentinela ligada' : 'Sentinela desligada', {
         description: master ? 'Vale para todos os projetos.' : this.projectName(),
       });
+      // Sino, faixa de crítico e farol leem do store: sem isto, ficariam
+      // mostrando o estado antigo até o próximo polling de 60 s.
+      await this.store.refresh();
       this.changed.emit();
     } catch (err) {
       toast.error(toApiError(err).message);

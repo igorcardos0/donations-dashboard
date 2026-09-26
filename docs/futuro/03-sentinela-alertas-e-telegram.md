@@ -93,15 +93,18 @@ Cada detector é uma função pura e testada (ex.: `src/sentinel/detectors/*.ts`
 
 ## 3. Alarmes no painel
 
+**Feito em 26/09/2026**, menos som/notificação do navegador (ver o fim da seção).
+
 - **Sino no topo** com contador de alertas abertos. Abre a **Central de alertas** (`/alertas`): lista por gravidade, filtros por projeto e sinal, linha do tempo de cada alerta (quando abriu, números, o que a IA disse, quem viu).
 - **Farol por projeto** na Visão geral e na lista de Projetos: verde / amarelo / vermelho.
 - **Faixa vermelha fixa** no topo enquanto houver crítico aberto no projeto atual.
-- **Som e notificação do navegador** (Notifications API) com o painel aberto. Opcional, ligado por usuário em Minha conta. Depois: notificação no celular com PWA.
+- **Som e notificação do navegador** (Notifications API) com o painel aberto — **não feito**, é o que falta do §3. Opcional, ligado por usuário em Minha conta. Depois: notificação no celular com PWA.
 - **Ações em cada alerta:**
   - **Vi (reconhecer):** para de escalar;
   - **Silenciar** 1 h, 6 h ou até amanhã;
-  - **Abrir investigação:** a IA junta as evidências;
-  - quando couber, **Reenviar envios** (S7) ou **Ver doações afetadas**, que abre Doações já filtrado.
+  - **Abrir investigação:** a IA junta as evidências — **fora da v1** (depende do §5);
+  - **Reenviar envios** (S7) — **fora da v1** (depende do §6);
+  - **Ver doações**, que abre Doações do projeto, nos sinais que aparecem nos registros; e **Ver o lançamento** quando o alerta veio de uma página em observação.
 - **Permissões novas:** `alertas.view` (ver) e `alertas.edit` (reconhecer, silenciar, configurar limites e destinatários).
 - **Interruptor (feito em 26/09/2026):** em Análise → Lançamentos, uma **chave mestra** (só admin) e um interruptor **por projeto**. Estado na tabela `sentinel_settings`, lida pelo backend a cada 30 s; `SENTINEL_ENABLED=0` no `.env` tranca tudo desligado e o painel não liga. Desligar pede confirmação. Ver `docs/backend/02` §9.
 
@@ -272,13 +275,13 @@ Modelo, prompts, esquema de saída e custo: ver o doc 02, §2.
 | Canal | Telegram existente (`NotificationsService`) | É o canal definitivo (§4). Falta nova tentativa, gravidade por destino, horário silencioso e escalonamento. |
 | Modo lançamento | `src/sentinel/launch.ts` (regras) + `launch.service.ts` | Abre sozinho quando uma página (domínio + 1º segmento) recebe o primeiro checkout da história, ou pelo botão. Monitor a cada 2 min: status, tempo, HTML não vazio, pixel da Meta; só https público de domínio já visto no projeto (sem rede interna). Na página, a cada 1 min: S12 e S1 com a sensibilidade de lançamento contra a referência das irmãs. Marcos de 15 min, 1 h, 6 h (inclui Clarity da URL, se houver) e 24 h com parecer por regra. |
 | Rotas | `/sentinel/status`, `/alerts`, `/alerts/:id/ack`, `/alerts/:id/silence`, `/launches`, `/launches/:id`, `/launches/:id/close`, `POST /launches` | Permissões `alertas.view` / `alertas.edit`, escopo por projeto; o alerta global da API (`*`) só para admin. Ver `docs/backend/02` §4 e §9. |
-| Painel | Análise → **Lançamentos** (`src/app/features/analysis/launches.page.ts`, `launch-card.ts`, `launch-dialog.ts`, `sentinel-switch.ts`) | Selo, monitor, referência, linha do tempo dos marcos, alertas da página, "Monitorar lançamento", "Encerrar observação", `?id=` do aviso e o **interruptor** (chave mestra + projeto). Mock completo e e2e (`e2e/launches.spec.ts`), axe nos dois temas. |
+| Painel | **Central de alertas** (`src/app/features/alerts/alerts.page.ts`, `layout/alerts-bell.ts`, `layout/critical-banner.ts`, `shared/ui/sentinel-beacon.ts`, `core/sentinel/sentinel.store.ts`) e Análise → **Lançamentos** (`src/app/features/analysis/launches.page.ts`, `launch-card.ts`, `launch-dialog.ts`, `sentinel-switch.ts`) | Selo, monitor, referência, linha do tempo dos marcos, alertas da página, "Monitorar lançamento", "Encerrar observação", `?id=` do aviso e o **interruptor** (chave mestra + projeto). Mock completo e e2e (`e2e/launches.spec.ts`), axe nos dois temas. |
 | Ligar com segurança | `.env` | `SENTINEL_ENABLED=1` liga; `SENTINEL_DRY_RUN=1` só registra no log o que acharia (validar as consultas em produção antes de avisar de verdade). Com a Sentinela ligada, o `ic-alerts` antigo fica calado. |
 
 ### Guardado para depois
 
 - **§2, itens que faltaram:** conferir no monitor se o **valor padrão** da página é o configurado; botão "Monitorar lançamento" também em Configurações → Por página; parecer de 24 h **escrito pela IA** (hoje é texto por regra).
-- **§3 Central de alertas:** sino, `/alertas`, farol na Visão geral, faixa vermelha, som/notificação do navegador. A API já existe (`/sentinel/status`, `/alerts`, `ack`, `silence`); falta a tela.
+- **§3, o que faltou:** som e notificação do navegador (Notifications API), com o liga/desliga por usuário em Minha conta. O resto do §3 está feito.
 - **§4 Telegram:** nova tentativa no envio (B-81 do doc 01), um destino por gravidade, horário silencioso, escalonamento e bot de comandos.
 - **§5 IA:** causa provável, parecer do lançamento, resumos, perguntas no bot.
 - **§6 Automações:** reenvio automático Utmify/Meta, reconsulta no gateway, checagem diária de configuração.

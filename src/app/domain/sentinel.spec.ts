@@ -1,5 +1,5 @@
-import type { SentinelSettings } from '@core/models';
-import { launchBadge, masterSwitchHint, milestoneStates, projectWatched, remainingLabel, signalLabel } from './sentinel';
+import type { SentinelAlert, SentinelSettings } from '@core/models';
+import { alertState, isSilenced, launchBadge, masterSwitchHint, milestoneStates, projectWatched, remainingLabel, scopeLabel, showsRecordsLink, signalLabel, sortAlerts } from './sentinel';
 
 const start = '2026-09-25T12:00:00.000Z';
 const t = (min: number) => new Date(start).getTime() + min * 60_000;
@@ -76,5 +76,81 @@ describe('interruptor da Sentinela', () => {
 
   it('sem quem mudou, não inventa dica', () => {
     expect(masterSwitchHint(s({ global: { enabled: true, fromEnv: false, updatedBy: null, updatedAt: null } }))).toBeNull();
+  });
+});
+
+describe('Central de alertas', () => {
+  const NOW = new Date('2026-09-26T15:00:00.000Z').getTime();
+  const a = (over: Partial<SentinelAlert> = {}): SentinelAlert => ({
+    id: 1,
+    slug: 'patas-do-sol',
+    signal: 'pagamentos_parados',
+    scope: '',
+    severity: 'critical',
+    status: 'open',
+    title: 'Nenhum pagamento há 40 min',
+    details: [],
+    numbers: {},
+    launchId: null,
+    firstSeenAt: '2026-09-26T14:00:00.000Z',
+    openedAt: '2026-09-26T14:05:00.000Z',
+    lastSeenAt: '2026-09-26T14:55:00.000Z',
+    resolvedAt: null,
+    acknowledgedAt: null,
+    acknowledgedBy: null,
+    silencedUntil: null,
+    ...over,
+  });
+
+  it('silenciado só conta enquanto o prazo não passou', () => {
+    expect(isSilenced(a({ silencedUntil: '2026-09-26T16:00:00.000Z' }), NOW)).toBe(true);
+    expect(isSilenced(a({ silencedUntil: '2026-09-26T14:00:00.000Z' }), NOW)).toBe(false);
+    expect(isSilenced(a(), NOW)).toBe(false);
+  });
+
+  it('resolvido vence silenciado, que vence reconhecido, que vence a gravidade', () => {
+    expect(alertState(a({ status: 'resolved', silencedUntil: '2026-09-26T16:00:00.000Z', acknowledgedAt: NOW.toString() }), NOW).label).toBe('Resolvido');
+    expect(alertState(a({ silencedUntil: '2026-09-26T16:00:00.000Z', acknowledgedAt: '2026-09-26T14:30:00.000Z' }), NOW).label).toBe('Silenciado');
+    expect(alertState(a({ acknowledgedAt: '2026-09-26T14:30:00.000Z' }), NOW).label).toBe('Visto');
+    expect(alertState(a(), NOW)).toEqual({ tone: 'critical', label: 'Crítico' });
+    expect(alertState(a({ severity: 'warning' }), NOW)).toEqual({ tone: 'warning', label: 'Atenção' });
+  });
+
+  it('reconhecido mantém o tom da gravidade (ainda é um problema aberto)', () => {
+    expect(alertState(a({ acknowledgedAt: '2026-09-26T14:30:00.000Z' }), NOW).tone).toBe('critical');
+    expect(alertState(a({ severity: 'warning', acknowledgedAt: '2026-09-26T14:30:00.000Z' }), NOW).tone).toBe('warning');
+  });
+
+  it('ordena por urgência: crítico, atenção, visto, silenciado, resolvido', () => {
+    const list = [
+      a({ id: 5, status: 'resolved' }),
+      a({ id: 4, silencedUntil: '2026-09-26T16:00:00.000Z' }),
+      a({ id: 3, acknowledgedAt: '2026-09-26T14:30:00.000Z' }),
+      a({ id: 2, severity: 'warning' }),
+      a({ id: 1 }),
+    ];
+    expect(sortAlerts(list, NOW).map((x) => x.id)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('empate na urgência vai pelo mais recente, e a lista recebida não é tocada', () => {
+    const list = [a({ id: 1, lastSeenAt: '2026-09-26T10:00:00.000Z' }), a({ id: 2, lastSeenAt: '2026-09-26T14:00:00.000Z' })];
+    expect(sortAlerts(list, NOW).map((x) => x.id)).toEqual([2, 1]);
+    expect(list.map((x) => x.id)).toEqual([1, 2]);
+  });
+
+  it('traduz o recorte do backend', () => {
+    expect(scopeLabel('')).toBeNull();
+    expect(scopeLabel('gateway:woovi')).toBe('Gateway woovi');
+    expect(scopeLabel('page:doe.site.org/natal')).toBe('Página doe.site.org/natal');
+    expect(scopeLabel('url:https://doe.site.org/natal')).toBe('https://doe.site.org/natal');
+    expect(scopeLabel('utmify')).toBe('Envio para a Utmify');
+    expect(scopeLabel('meta')).toBe('Envio para a Meta');
+    expect(scopeLabel('coisa-nova')).toBe('coisa-nova');
+  });
+
+  it('"Ver doações" só onde o problema aparece nos registros, e nunca no alerta da API', () => {
+    expect(showsRecordsLink(a({ signal: 'pagamentos_parados' }))).toBe(true);
+    expect(showsRecordsLink(a({ signal: 'pagina_fora' }))).toBe(false);
+    expect(showsRecordsLink(a({ signal: 'api_erros', slug: '*' }))).toBe(false);
   });
 });

@@ -12,6 +12,7 @@ import { type ApiError, toApiError } from '@core/api/api-error';
 import { SessionService } from '@core/auth/session.service';
 import { RUNTIME_CONFIG } from '@core/config/runtime-config';
 import { ProjectContext } from '@core/project/project-context';
+import { SentinelStore } from '@core/sentinel/sentinel.store';
 import { ConfirmService } from '@shared/ui/confirm-dialog';
 import { PageHeader } from '@shared/ui/page-header';
 import { EmptyState, ErrorState } from '@shared/ui/states';
@@ -56,9 +57,9 @@ const REFRESH_MS = 60_000;
       </div>
     } @else {
       @if (ctx.slug(); as slug) {
-        <app-sentinel-switch [slug]="slug" [projectName]="projectName()" (changed)="refreshStatus()" />
+        <app-sentinel-switch [slug]="slug" [projectName]="projectName()" />
       }
-      @if (enabled() === false) {
+      @if (store.off()) {
         <p class="bg-muted/60 rounded-lg px-3 py-2 text-sm" role="note">
           A Sentinela está <strong>desligada</strong>: nada está sendo vigiado agora. Lançamentos pedidos aqui só começam quando ela for ligada.
         </p>
@@ -110,6 +111,7 @@ export class LaunchesPage {
 
   private readonly api = inject(SentinelApi);
   protected readonly ctx = inject(ProjectContext);
+  protected readonly store = inject(SentinelStore);
   private readonly session = inject(SessionService);
   private readonly dialog = inject(HlmDialogService);
   private readonly confirm = inject(ConfirmService);
@@ -117,7 +119,6 @@ export class LaunchesPage {
 
   protected readonly launches = signal<SentinelLaunch[] | null>(null);
   private readonly alerts = signal<SentinelAlert[]>([]);
-  protected readonly enabled = signal<boolean | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal<ApiError | null>(null);
   protected readonly now = signal(Date.now());
@@ -135,7 +136,6 @@ export class LaunchesPage {
       if (slug && this.supported) untracked(() => void this.load());
     });
     if (this.supported) {
-      void this.refreshStatus();
       const timer = setInterval(() => {
         this.now.set(Date.now());
         if (this.watching().length && !this.loading()) void this.load();
@@ -150,16 +150,6 @@ export class LaunchesPage {
       scrolled = true;
       setTimeout(() => document.getElementById(`lancamento-${id}`)?.scrollIntoView({ block: 'start' }));
     });
-  }
-
-  /** Relê o farol depois de mexer no interruptor (a faixa "desligada" acompanha). */
-  protected async refreshStatus(): Promise<void> {
-    try {
-      const s = await firstValueFrom(this.api.status());
-      this.enabled.set(s.enabled);
-    } catch {
-      // O farol é acessório: a lista de lançamentos já mostra o erro.
-    }
   }
 
   protected alertsFor(launchId: number): SentinelAlert[] {

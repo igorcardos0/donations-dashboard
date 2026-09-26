@@ -12,6 +12,7 @@ E-mail, senha com mostrar/ocultar, "Permanecer conectado por 30 dias". Erros cla
 - **Composição das doações pagas** (pelo checkout, Pix direto, recorrente) em valor ou quantidade, mais a taxa coberta.
 - **Onde o Pix parou:** quem gerou o Pix e não pagou, por etapa. Dado que o backend já calculava e o painel antigo ignorava.
 - **Campanhas que mais arrecadaram:** clique filtra Doações pela campanha.
+- **Farol da Sentinela** no cabeçalho (`alertas.view`, com `features.sentinel`): "Sem alertas" / "N alertas", em verde, laranja ou vermelho, levando à Central já filtrada. Some com a Sentinela desligada.
 
 ## ✅ Doações
 - **Visões** em abas: Todos · Pagos · Pendentes · Pix direto · Recorrentes. Projetos com o módulo de campanha: Campanha · Campanha recorrente · Automáticos · Todos · Pagos, mais os atalhos Manuais e App.
@@ -25,7 +26,18 @@ E-mail, senha com mostrar/ocultar, "Permanecer conectado por 30 dias". Erros cla
 - **Gaveta do registro** (`?lead=`): jornada do doador em linha do tempo, doador, pagamento, atribuição (UTMs, página, fbclid…), técnico e integrações (Utmify/Meta com "Enviar pendentes").
 
 ## ✅ Projetos
-Cards com status, "Hoje" (arrecadado e doações), meio de pagamento, região e tipo, envios ativos e módulos. Busca e "Mostrar inativos".
+Cards com status, **farol da Sentinela**, "Hoje" (arrecadado e doações), meio de pagamento, região e tipo, envios ativos e módulos. Busca e "Mostrar inativos".
+
+## ✅ Central de alertas
+`/alertas` (`alertas.view`, com `features.sentinel`). Tudo o que a Sentinela abriu, em um lugar.
+
+- **Ordem por urgência:** crítico → atenção → visto → silenciado → resolvido; empate pelo mais recente. Quem precisa de ação nunca fica abaixo do que já foi tratado.
+- **Filtros:** situação (Abertos / Resolvidos / Todos) e projeto vão para a URL (`?situacao=`, `?projeto=`) e para o backend; tipo de problema (`?sinal=`) é filtrado no navegador, porque a rota não recebe `signal`.
+- **Cada alerta:** selo do estado, tipo do problema, recorte ("Gateway woovi", "Envio para a Utmify", "Página doe.site.org/natal"), o projeto (quando a lista é de todos), o título com os números e os detalhes, e desde quando está aberto.
+- **Ações** (`alertas.edit`): **Vi** (para de escalar) e **Silenciar** 1, 6 ou 24 h. Atalhos: **Ver o lançamento** (alerta de página em observação) e **Ver doações**.
+- **Sino** no topo com o total de abertos, **faixa** de crítico no projeto atual e **farol** por projeto vêm do mesmo polling de 60 s.
+- Sentinela desligada: a Central diz que a lista não cresce e aponta o interruptor; o sino troca de ícone e para de contar.
+- Fora da v1: "Abrir investigação" (IA) e "Reenviar envios" — dependem do backend (docs/futuro/03 §5 e §6).
 
 ## ✅ Configurações do projeto
 Uma sub-rota por seção (`/p/:slug/configuracoes/geral`...), salvar por seção, barra "Alterações não salvas" e confirmação ao sair. Sem `abrigos.edit`, tudo fica somente leitura.
