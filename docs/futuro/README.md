@@ -6,6 +6,7 @@ Planejamento do que vem depois do painel novo. Nada aqui existe ainda; cada docu
 |---|---|
 | [01 — O que falta no backend](01-backend-pendencias.md) | 81 pendências (B-01 a B-81) para o painel funcionar por inteiro e com segurança: permissões e escopo, segurança, contrato, integrações, registros, Clarity e operação. Termina com a **ordem de deploy em lotes** e as **decisões que dependem de vocês**. |
 | [02 — IA: Sentinela de pagamentos e Melhorias contínuas](02-ia-monitoramento-e-melhorias.md) | Duas ideias com desenho completo: um vigia que compara cada projeto com o próprio histórico e avisa quando checkouts param de virar doações (ou um gateway para), e um relatório semanal com até 5 melhorias por projeto, com impacto estimado. Inclui dados sem PII, prompts, esquemas, custo (≈ US$ 33/mês com `claude-opus-5`), tabelas, endpoints, telas e fases. |
+| [03 — Sentinela: erros de pagamento, modo lançamento e alertas](03-sentinela-alertas-e-whatsapp.md) | Plano de produto e entrega do vigia: 12 sinais (checkouts sem pagamento, gateway parado, webhook com erro, envios falhando, página fora do ar…), **modo lançamento de 24 h** para página nova, **central de alertas** no painel e **WhatsApp via Evolution API** com bot de comandos. Fases, tabelas, rotas e decisões. |
 
 **Por onde começar**
 

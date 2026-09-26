@@ -26,7 +26,8 @@ export const guestGuard: CanActivateFn = () => {
  */
 export const analysisLandingGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
   const slug = route.pathFromRoot.map((r) => r.paramMap.get('slug')).find(Boolean) ?? '';
-  const tab = inject(SessionService).can('metricas.view') ? 'conversao' : 'comportamento';
+  const session = inject(SessionService);
+  const tab = session.can('metricas.view') ? 'conversao' : session.can('clarity.view') ? 'comportamento' : 'lancamentos';
   return inject(Router).createUrlTree(['/p', slug, 'analise', tab], { queryParams: route.queryParams, fragment: route.fragment ?? undefined });
 };
 

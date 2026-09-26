@@ -24,6 +24,8 @@ export interface RuntimeConfig {
     recordById: boolean;
     /** GET /utmify-tokens/:id/usage (doc 07 §3). Sem ele, "Usado por" é calculado no navegador. */
     tokenUsage: boolean;
+    /** Rotas /sentinel/* (docs/futuro/03): aba Lançamentos na Análise. */
+    sentinel: boolean;
   };
 }
 
@@ -33,12 +35,12 @@ export const DEFAULT_RUNTIME_CONFIG: RuntimeConfig = {
   authMode: 'bearer',
   realtimeMs: 8000,
   // Padrão = o que o backend real já tem hoje. O mock liga tudo (withMockFeatures).
-  features: { stats: false, recordSort: false, modules: false, recordById: false, tokenUsage: false },
+  features: { stats: false, recordSort: false, modules: false, recordById: false, tokenUsage: false, sentinel: false },
 };
 
 /** O backend simulado implementa tudo o que ainda está pendente no real. */
 export function withMockFeatures(cfg: RuntimeConfig): RuntimeConfig {
-  return { ...cfg, features: { stats: true, recordSort: true, modules: true, recordById: true, tokenUsage: true } };
+  return { ...cfg, features: { stats: true, recordSort: true, modules: true, recordById: true, tokenUsage: true, sentinel: true } };
 }
 
 export const RUNTIME_CONFIG = new InjectionToken<RuntimeConfig>('RUNTIME_CONFIG');

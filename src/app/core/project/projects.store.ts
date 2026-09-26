@@ -2,6 +2,7 @@ import { Service, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { Funnel } from '@core/models';
 import { ClarityApi } from '../api-services/clarity.api';
+import { SentinelApi } from '../api-services/sentinel.api';
 import { FunnelsApi } from '../api-services/funnels.api';
 import { type ApiError, toApiError } from '../api/api-error';
 import { SessionService } from '../auth/session.service';
@@ -27,6 +28,7 @@ function toItem(f: Funnel): ProjectItem {
 export class ProjectsStore {
   private readonly api = inject(FunnelsApi);
   private readonly clarity = inject(ClarityApi);
+  private readonly sentinel = inject(SentinelApi);
   private readonly session = inject(SessionService);
 
   readonly items = signal<ProjectItem[]>([]);
@@ -83,6 +85,9 @@ export class ProjectsStore {
       } else if (this.session.can('clarity.view')) {
         const list = await firstValueFrom(this.clarity.projects());
         this.items.set(list.map((f) => ({ slug: f.slug, name: f.name, isActive: true, region: 'BR', funnel: null })));
+      } else if (this.session.can('alertas.view')) {
+        const { projects } = await firstValueFrom(this.sentinel.status());
+        this.items.set(projects.map((f) => ({ slug: f.slug, name: f.name, isActive: true, region: 'BR', funnel: null })));
       } else {
         this.items.set([]);
       }

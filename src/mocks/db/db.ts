@@ -16,6 +16,7 @@ import { generateDay, type RecordSeed } from '../generator/records';
 import { HISTORY_DAYS, PROFILES } from '../generator/profiles';
 import { alnum, chance, hex, intBetween, pick, rngFor, weighted } from '../util';
 import type { MockClarity } from '../engine/clarity';
+import { type MockSentinel, seedSentinel } from '../engine/sentinel';
 import { now } from './clock';
 import { DEFAULT_SETTINGS, type MockSettings } from './settings';
 
@@ -43,6 +44,8 @@ interface Persisted {
   liveSeeds: Record<string, RecordSeed[]>;
   /** Integração Clarity por slug (sem o token: só a dica). */
   clarity: Record<string, MockClarity>;
+  /** Sentinela: alertas e lançamentos em observação. */
+  sentinel: MockSentinel;
   revokedBeforeSec: number | null;
 }
 
@@ -68,6 +71,7 @@ function initialState(): Persisted {
     recordPatches: {},
     liveSeeds: {},
     clarity: seedClarity(),
+    sentinel: seedSentinel(now()),
     revokedBeforeSec: null,
   };
 }

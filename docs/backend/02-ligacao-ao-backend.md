@@ -124,6 +124,11 @@ Os serviços ficam em `src/app/core/api-services/*.api.ts` e os tipos em `src/ap
 | `ClarityApi.saveConfig` | PUT | `/clarity/:slug/config` | `clarity.edit` | no ar. Token obrigatório só no 1º cadastro (422 `TOKEN_REQUIRED`); vai cifrado para o banco |
 | `ClarityApi.sync` | POST | `/clarity/:slug/sync` `{days:1}` | `clarity.sync` | no ar. **Gasta cota**: 3 das 10 chamadas/dia do Clarity (dia UTC = renova às 21h de SP) |
 | `ClarityApi.projects` | GET | `/clarity/projects` | `clarity.view` | no ar. Lista de projetos para quem só tem `clarity.view` |
+| `SentinelApi.status` | GET | `/sentinel/status` | `alertas.view` | **branch `feat/sentinela` do backend** → `features.sentinel`. Farol por projeto (`level` ok/warning/critical), `enabled` = `SENTINEL_ENABLED` |
+| `SentinelApi.alerts` | GET | `/sentinel/alerts?slug=&status=open\|resolved\|all&launchId=&limit=` | `alertas.view` | idem. Datas em ISO de **instante real** (usar `formatInstantSp`) |
+| `SentinelApi.ack/silence` | POST | `/sentinel/alerts/:id/ack`, `/sentinel/alerts/:id/silence` `{hours: 1\|6\|24}` | `alertas.edit` | idem |
+| `SentinelApi.launches/launch` | GET | `/sentinel/launches?slug=&status=`, `/sentinel/launches/:id` (com as últimas 30 checagens e os alertas da página) | `alertas.view` | idem |
+| `SentinelApi.startLaunch/closeLaunch` | POST | `/sentinel/launches` `{slug, url}`, `/sentinel/launches/:id/close` | `alertas.edit` | idem. URL precisa ser https de um domínio já visto nos checkouts do projeto (400 `INVALID_URL` / `UNKNOWN_DOMAIN`) |
 | `IntegrationsApi` (tokens) | GET/POST/PATCH/DELETE | `/utmify-tokens[/:id]` | `tokens.*` (a listagem **não** aceita `abrigos.view`) | igual (cascata incompleta, doc 07) |
 | `IntegrationsApi` (pixels) | GET/POST/PATCH/DELETE | `/fb-pixel-routes`, `/batch`, `/:id/conditions` (`pixels.create`), `/:id/token` (`pixels.edit`) | `pixels.*`, com escopo de projeto | igual — **bug do PATCH no doc 07** |
 | `UsersApi` | GET/POST/PATCH/DELETE/PUT | `/users[...]`, `/users/permissions-catalog` | `usuarios.*`; permissões e projetos só admin; catálogo para qualquer logado | igual |
@@ -202,3 +207,18 @@ Os testes do mock (`src/mocks/engine/*.spec.ts`) cobrem a semântica de filtros,
 - **Coleta automática:** o cron `clarity-sync` (06:10 de SP) só roda com `CLARITY_SYNC_ENABLED=1` no `.env` do servidor — **hoje está desligado em produção**, então só existem as coletas feitas à mão ("Coletar agora"). Para ter histórico diário (e a IA ter o que comparar), ligar a variável e reiniciar o pm2.
 - **Cota:** 10 chamadas/dia/projeto no Clarity; cada coleta usa 3 (URL, dispositivo, origem/mídia/campanha). O teto por projeto (`dailyCallBudget`) fica em Configurações → Clarity.
 - **Para a IA:** "Baixar dados para IA (JSON)" gera um resumo da coleta e da anterior, sem dado pessoal (`domain/clarity.ts → clarityDigest`). O plano de monitoramento automático está em `docs/futuro`.
+
+---
+
+## 9. Sentinela (vigia de pagamentos e modo lançamento)
+
+Backend na branch `feat/sentinela` (módulo `src/sentinel`, migration `20260926120000_add_sentinel`, só `CREATE TABLE`). Plano completo em `docs/futuro/03`.
+
+- **Desligada por padrão.** Depois do deploy nada muda até ligar no `.env` do servidor:
+  - `SENTINEL_ENABLED=1`: liga a varredura (5 min) e o modo lançamento (1 min). Com ela ligada, o `ic-alerts` antigo fica calado (a Sentinela cobre o mesmo sinal).
+  - `SENTINEL_DRY_RUN=1`: **ensaio** — roda tudo e só escreve no log (`pm2 logs track-lusa-nest | grep ensaio`) o que acharia, sem gravar alerta nem mandar mensagem. Recomendado nas primeiras horas.
+  - `SENTINEL_LAUNCH_AUTO=0`: não abrir observação sozinha para página nova (padrão: abre).
+  - `SENTINEL_WATCH_URLS="slug|https://…,slug|https://…"`: páginas vigiadas sempre pelo monitor sintético.
+  - `PANEL_URL=https://…`: link do painel nas mensagens.
+  - Avisos saem pelo Telegram já configurado (`TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID`).
+- **No painel:** aba **Análise → Lançamentos** (`alertas.view`; editar com `alertas.edit`), atrás de `features.sentinel` no `config.json` — ligar depois do deploy do backend.

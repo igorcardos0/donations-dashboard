@@ -56,6 +56,8 @@ export type PermissionKey =
   | 'clarity.view'
   | 'clarity.edit'
   | 'clarity.sync'
+  | 'alertas.view'
+  | 'alertas.edit'
   | 'pixels.view'
   | 'pixels.create'
   | 'pixels.edit'

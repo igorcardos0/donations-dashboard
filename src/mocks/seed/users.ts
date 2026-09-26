@@ -110,6 +110,14 @@ export const PERMISSIONS_CATALOG: PermissionGroup[] = [
       { key: 'clarity.sync', label: 'Coletar do Clarity agora (gasta cota diária)' },
     ],
   },
+  {
+    key: 'alertas',
+    label: 'Alertas (Sentinela)',
+    permissions: [
+      { key: 'alertas.view', label: 'Ver alertas e lançamentos em observação' },
+      { key: 'alertas.edit', label: 'Reconhecer/silenciar alertas e monitorar lançamentos' },
+    ],
+  },
   { key: 'api', label: 'API pública', permissions: [{ key: 'api.view', label: 'Dados agregados sem dados pessoais (token externo)' }] },
   {
     key: 'pixels',

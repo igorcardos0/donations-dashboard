@@ -11,6 +11,7 @@
 | F6 | Registros manuais, Atribuição do app, Análise/Oportunidades | ✅ |
 | F7 | Endurecimento: auditoria de acessibilidade, performance, conexão real via `start:real`, contrato contra o backend real | ✅ (a virada depende do backend: docs 01, 03–07) |
 | F8 | Comportamento na página (Microsoft Clarity) na Análise, seção Clarity nas Configurações e exportação para IA | ✅ |
+| F9 | Sentinela (vigia de pagamentos) e modo lançamento de 24 h — backend na branch `feat/sentinela`, painel em Análise → Lançamentos (docs/futuro/03 §1–§2) | ✅ (subir o backend e ligar; §3–§6 guardados no doc) |
 
 ## Critérios de aceite do F3 (verificados)
 

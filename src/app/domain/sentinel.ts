@@ -1,0 +1,68 @@
+import type { LaunchMilestone, LaunchMilestoneKey, SentinelLaunch, SentinelSignal } from '@core/models';
+
+/** Nome de cada sinal da Sentinela na interface (docs/futuro/03 §1). */
+export const SIGNAL_LABELS: Record<SentinelSignal, string> = {
+  checkouts_sem_pagamento: 'Checkouts sem pagamento',
+  pagamentos_parados: 'Pagamentos parados',
+  gateway_parado: 'Meio de pagamento parado',
+  webhook_erro: 'Webhook com erro',
+  identificacao_ruim: 'Identificação só pelo nome',
+  valor_fora: 'Valor fora do normal',
+  envio_falhando: 'Envio para Utmify/Meta falhando',
+  pico_checkouts: 'Pico de checkouts',
+  api_erros: 'Erros na API',
+  pagina_atrito: 'Atrito na página (Clarity)',
+  recorrencia_recusas: 'Recusas na recorrência',
+  pagina_fora: 'Página fora do ar',
+};
+
+export function signalLabel(signal: string): string {
+  return SIGNAL_LABELS[signal as SentinelSignal] ?? signal;
+}
+
+/** Marcos do modo lançamento, na ordem, com o minuto em que vencem. */
+export const LAUNCH_MILESTONES: { key: LaunchMilestoneKey; minutes: number; label: string; question: string }[] = [
+  { key: '15m', minutes: 15, label: '15 min', question: 'Página no ar? Chegou o primeiro checkout? E o primeiro pago?' },
+  { key: '1h', minutes: 60, label: '1 h', question: 'Conversão dentro da referência? Envios para Utmify e Meta saindo?' },
+  { key: '6h', minutes: 360, label: '6 h', question: 'Erros de JavaScript ou cliques de raiva (Clarity)? Página estável?' },
+  { key: '24h', minutes: 1440, label: '24 h', question: 'Parecer final: saudável ou precisa de atenção.' },
+];
+
+export type MilestoneState =
+  | { kind: 'done'; milestone: LaunchMilestone }
+  | { kind: 'next'; dueAt: number }
+  | { kind: 'pending'; dueAt: number }
+  | { kind: 'skipped' };
+
+/** Estado de cada marco: feito, o próximo, pendente ou pulado (observação encerrada antes). */
+export function milestoneStates(launch: Pick<SentinelLaunch, 'milestones' | 'startedAt' | 'status'>): { key: LaunchMilestoneKey; label: string; question: string; state: MilestoneState }[] {
+  const start = new Date(launch.startedAt).getTime();
+  let nextMarked = false;
+  return LAUNCH_MILESTONES.map((m) => {
+    const done = launch.milestones.find((x) => x.key === m.key);
+    const dueAt = start + m.minutes * 60_000;
+    let state: MilestoneState;
+    if (done) state = { kind: 'done', milestone: done };
+    else if (launch.status !== 'watching') state = { kind: 'skipped' };
+    else if (!nextMarked) {
+      nextMarked = true;
+      state = { kind: 'next', dueAt };
+    } else state = { kind: 'pending', dueAt };
+    return { key: m.key, label: m.label, question: m.question, state };
+  });
+}
+
+/** "14 h restantes" / "35 min restantes" / "encerrando". */
+export function remainingLabel(endsAt: string, nowMs: number): string {
+  const min = Math.floor((new Date(endsAt).getTime() - nowMs) / 60_000);
+  if (min <= 0) return 'encerrando';
+  if (min < 60) return `${min} min restantes`;
+  return `${Math.floor(min / 60)} h restantes`;
+}
+
+/** Selo do lançamento. */
+export function launchBadge(l: Pick<SentinelLaunch, 'status' | 'verdict' | 'endsAt'>, nowMs: number): { text: string; tone: 'info' | 'good' | 'warning' | 'muted' } {
+  if (l.status === 'watching') return { text: `Em observação · ${remainingLabel(l.endsAt, nowMs)}`, tone: 'info' };
+  if (l.status === 'closed') return { text: 'Observação encerrada', tone: 'muted' };
+  return l.verdict === 'attention' ? { text: 'Precisa de atenção', tone: 'warning' } : { text: 'Saudável', tone: 'good' };
+}

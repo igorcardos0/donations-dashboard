@@ -4,7 +4,7 @@ import { analysisLandingGuard, authGuard, guestGuard, landingGuard, permissionGu
 /** O backend exige registros.view em /records/* (não basta abrigos.view). */
 const RECORDS = ['registros.view'];
 /** Conversão (metricas.view) ou Comportamento/Clarity (clarity.view). */
-const ANALYSIS = ['metricas.view', 'clarity.view'];
+const ANALYSIS = ['metricas.view', 'clarity.view', 'alertas.view'];
 
 export const routes: Routes = [
   {
@@ -73,6 +73,13 @@ export const routes: Routes = [
                 data: { anyOf: ['clarity.view'] },
                 loadComponent: () => import('./features/analysis/behavior.page').then((m) => m.BehaviorPage),
                 title: 'Análise · Comportamento',
+              },
+              {
+                path: 'lancamentos',
+                canActivate: [permissionGuard],
+                data: { anyOf: ['alertas.view'] },
+                loadComponent: () => import('./features/analysis/launches.page').then((m) => m.LaunchesPage),
+                title: 'Análise · Lançamentos',
               },
             ],
           },
