@@ -1,12 +1,12 @@
-# 03 — Sentinela: erros de pagamento, modo lançamento de 24 h e alertas no painel e no WhatsApp
+# 03 — Sentinela: erros de pagamento, modo lançamento de 24 h e alertas no painel e no Telegram
 
-**Situação (26/09/2026):** §1 (Sentinela) e §2 (modo lançamento) **implementados** — backend na branch `feat/sentinela` do `webhooks-nest-back` (desligado por padrão) e painel em Análise → Lançamentos (atrás de `features.sentinel`). §3 a §6 continuam **proposta**. Ver "Estado da implementação" no fim.
+**Situação (26/09/2026):** §1 (Sentinela) e §2 (modo lançamento) **implementados** — backend na branch `feat/sentinela` do `webhooks-nest-back` (desligado por padrão) e painel em Análise → Lançamentos (atrás de `features.sentinel`). §3 a §6 continuam **proposta**. **Decisão de 26/09/2026: canal único no Telegram; a Evolution API (WhatsApp) foi descartada — ver §4.** Ver "Estado da implementação" no fim.
 **Para:** Igor (dono) e Mateus (backend).
 **Relação com os outros documentos:** o `02-ia-monitoramento-e-melhorias.md` desenha a Sentinela a fundo (estatística, prompts, custo, tabelas). Este aqui é o **plano de produto e de entrega** do que foi pedido em 25/09/2026:
 
 - identificar erros de pagamento e checkouts fora do esperado;
 - vigiar sozinho uma página nova por 24 h;
-- avisar no painel e no WhatsApp (Evolution API).
+- avisar no painel e num canal de mensagens (pedido como WhatsApp via Evolution API; **decidido em 26/09/2026: Telegram**, §4).
 
 Onde houver detalhe técnico lá, este documento aponta em vez de repetir.
 
@@ -16,7 +16,7 @@ Onde houver detalhe técnico lá, este documento aponta em vez de repetir.
 
 1. **Sentinela (vigia):** a cada 5 min, compara cada projeto com ele mesmo (mesmo dia da semana e horário, últimas 4 semanas) e abre um alerta quando algo sai da faixa: checkouts sem virar pagamento, gateway parado, webhook com erro, envio para Utmify/Meta falhando, valor médio estranho, erro de JavaScript na página. **Quem decide o alarme é a regra, com número.**
 2. **Modo lançamento:** página nova (ou botão "Monitorar lançamento") entra em observação por 24 h, com limites mais sensíveis, monitor sintético da página a cada 2 min e pareceres em 15 min, 1 h, 6 h e 24 h.
-3. **Avisos:** central de alertas e farol no painel; WhatsApp num grupo via Evolution API, com bot de comandos (`status`, `ok`, `silenciar 1h`); Telegram como reserva.
+3. **Avisos:** central de alertas e farol no painel; **Telegram** num grupo, com bot de comandos (`status`, `ok`, `silenciar 1h`). Canal único: o painel é a reserva quando o Telegram falha.
 4. **IA (Claude):** explica a causa provável, escreve o parecer do lançamento e o resumo do dia. Não decide alarme e não recebe dado pessoal. Custo estimado de US$ 30 a 40/mês (conta no doc 02).
 
 ---
@@ -26,7 +26,7 @@ Onde houver detalhe técnico lá, este documento aponta em vez de repetir.
 | Peça | Onde | O que faz hoje | O que muda |
 |---|---|---|---|
 | Detector de conversão | `webhooks-nest-back/src/ic-alerts/ic-alerts.service.ts` | Cron `*/15`. Compara a conversão de hoje com 14 dias (z ≤ −2; mínimo de 30 registros de base e 15 de hoje; ignora os últimos 20 min). | Vira o detector S1 da Sentinela, com base por dia da semana e horário, e passa a gravar alerta em tabela, não só mandar mensagem. |
-| Envio de aviso | `webhooks-nest-back/src/notifications/notifications.service.ts` | `send(text)` para o Telegram (`TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID`; vazio = só log). | Vira um dos canais de uma interface comum (Telegram, WhatsApp, painel). |
+| Envio de aviso | `webhooks-nest-back/src/notifications/notifications.service.ts` | `send(text)` para o Telegram (`TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID`; vazio = só log). | Vira o **canal único** de aviso (§4), com nova tentativa e gravidade por destino; o painel guarda o alerta. |
 | Dados de checkout e pagamento | tabelas `ic_<slug>` (um lead por linha, `event`, `paid_at`, `gateway`, `utmify_sent_at`, `capi_sent_at`, `page_url`) e `wh_<slug>` (webhooks crus) | Base do painel. | Fonte dos detectores. |
 | Comportamento da página | `clarity_snapshots` (coleta diária ligada em 25/09) | Tela Análise → Comportamento. | Sinal S10 e evidência dos alertas de conversão. |
 
@@ -78,7 +78,7 @@ Cada detector é uma função pura e testada (ex.: `src/sentinel/detectors/*.ts`
 
   Não cria checkout nem pagamento de teste.
 
-**Marcos, cada um com um parecer curto no painel e no WhatsApp**
+**Marcos, cada um com um parecer curto no painel e no Telegram**
 
 | Marco | Pergunta |
 |---|---|
@@ -104,22 +104,53 @@ Cada detector é uma função pura e testada (ex.: `src/sentinel/detectors/*.ts`
   - quando couber, **Reenviar envios** (S7) ou **Ver doações afetadas**, que abre Doações já filtrado.
 - **Permissões novas:** `alertas.view` (ver) e `alertas.edit` (reconhecer, silenciar, configurar limites e destinatários).
 
-Atualização em tempo real pelo mesmo polling de 8 s do painel. Depois pode virar SSE.
+**Atualização: 60 s, não os 8 s do resto do painel.** A varredura da Sentinela roda a cada 5 min, então perguntar de 8 em 8 s custa 37 chamadas para cada achado novo. Passar `intervalMs: 60_000` no `liveQuery` (`src/app/core/realtime/live-query.ts:74`) já resolve. Depois pode virar SSE.
+
+### Impacto no backend (conferido em 26/09/2026, commit `60b1974` da `feat/sentinela`)
+
+A Central de alertas **não precisa de nada novo no backend** e não mexe em nenhum dado existente:
+
+| Ponto | Situação |
+|---|---|
+| Rotas | `GET /sentinel/status`, `/alerts`, `/launches`, `/launches/:id` já existem (`src/sentinel/sentinel.controller.ts`), atrás de `SessionGuard` + `PermissionsGuard` com `alertas.view`, escopo por projeto e o alerta global da API (`*`) só para admin. |
+| Escrita | Só `ack` e `silence`, e só em colunas de `sentinel_alerts` (`acknowledged_at`, `acknowledged_by`, `silenced_until`) — tabela nova. **Nada toca em `ic_<slug>`, `wh_<slug>`, `funnel_configs` ou envios.** |
+| Migration | `20260926120000_add_sentinel` é só `CREATE TABLE` (três tabelas novas, com índice por `funnel_slug, status`). Aditiva: nada existente é alterado. |
+| Custo por chamada | `/sentinel/status` = 4 consultas leves (lista de projetos ativos + dois `GROUP BY` nas tabelas novas indexadas + um `COUNT` para admin). Nada do peso de `/records/query` (B-52) nem do funil de abandono (B-51). A 60 s, é ruído. |
+| Com a Sentinela desligada | As rotas de leitura respondem normalmente, com listas vazias e `enabled: false` — o farol some sozinho. |
+| `ApiHealthMiddleware` | Entra em `forRoutes("*")` mesmo com `SENTINEL_ENABLED=0`: conta status por minuto num `Map` de no máximo 30 chaves, podado a cada requisição. Um listener de `finish` por requisição; sem I/O, sem consulta. |
+| Risco real, único | Publicar o front com `"sentinel": true` **antes** de a migration rodar: aí toda chamada dá 500 porque as tabelas não existem. Por isso a ordem do "Para subir" é backend primeiro, flag depois. |
+
+O que **não** dá para fazer sem código novo no backend: "Abrir investigação" (§5, IA), "Reenviar envios" (§6) e configurar limites/destinatários (`sentinel_settings`). Na primeira versão da Central, esses botões ficam de fora.
 
 ---
 
-## 4. WhatsApp com a Evolution API
+## 4. Telegram (canal único de aviso)
 
-### Envio
+**Decisão de 26/09/2026: os avisos ficam centralizados no Telegram.** A Evolution API foi **descartada**. Motivos:
 
-- **Configuração no `.env` do backend:**
-  - `EVOLUTION_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE`;
-  - `ALERTS_WHATSAPP_GROUP`: JID do grupo, `...@g.us`;
-  - `ALERTS_WHATSAPP_ALLOWED`: números autorizados a comandar o bot.
+- ela fala com o **WhatsApp Web**, que não é uma interface oficial: o número pode ser banido, e quem for banido perde o canal de alerta sem aviso;
+- exige um chip, uma instância e um processo a mais para manter no ar — mais uma peça que cai justamente quando algo já está errado;
+- o Telegram **já está em produção** (`NotificationsService`, bot `@lusa_alertas_bot`), é oficial, gratuito, tem grupo e o bot de comandos é nativo;
+- um canal só significa um lugar para calibrar limites, horário silencioso e escalonamento, em vez de dois com regras que divergem com o tempo.
 
-  Tudo vazio = canal desligado, como o Telegram hoje.
-- **Chamada:** `POST {EVOLUTION_URL}/message/sendText/{EVOLUTION_INSTANCE}` com cabeçalho `apikey` e corpo `{ "number": "<grupo ou número>", "text": "..." }`. Conferir os nomes na versão instalada da Evolution.
-- **Mensagens por modelo fixo**, com os números calculados pelo código. A IA só acrescenta a linha "Provável causa". Exemplo:
+Se um dia a entrega no WhatsApp virar requisito (por exemplo, para alguém que não usa Telegram), o caminho é a **WhatsApp Cloud API** — oficial, da Meta, paga por conversa e com modelos de mensagem aprovados —, não a Evolution.
+
+### O que já existe
+
+`NotificationsService.send(text)` chama o `sendMessage` do bot com `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID`; os dois vazios = canal desligado (só log). Nunca-fatal: uma falha de envio não derruba webhook nem cron (`webhooks-nest-back/src/notifications/notifications.service.ts:19-57`). A Sentinela do §1 já avisa por aí ao **abrir**, **piorar** e **resolver** um alerta.
+
+### O que falta
+
+| Item | O que fazer |
+|---|---|
+| **Nova tentativa** | Hoje uma falha do Telegram perde o aviso para sempre (`notifications.service.ts:43-56`: só loga). Até 3 tentativas com espera, respeitando o `retry_after` do 429, e a falha registrada. É o **B-81** do doc 01 — com canal único, ele deixa de ser "degrada" e passa a ser pré-requisito da Fase 1. |
+| **Destino por gravidade** | `TELEGRAM_CHAT_ID` é um chat só. Crítico vai na hora; atenção entra num resumo a cada 1 h; info só no resumo diário (09:00). Opcional: `TELEGRAM_CHAT_ID_CRITICAL` para separar o grupo dos críticos. |
+| **Horário silencioso** | Configurável (ex.: 23h–7h só críticos), em `sentinel_settings`. |
+| **Escalonamento** | Crítico sem "ok" em 15 min repete a mensagem marcando a pessoa seguinte da lista (`@usuario` no grupo). |
+| **Link para o painel** | Cada mensagem com o link direto do alerta (`https://<painel>/alertas/123`). |
+| **Canal fora do ar** | Sem WhatsApp não há mais "canal reserva": a **reserva é o painel**, que é a fonte da verdade (`sentinel_alerts`). O envio que falhar fica registrado no alerta (`notified_at` nulo) e entra no resumo seguinte, para nada se perder em silêncio. |
+
+**Mensagens por modelo fixo**, com os números calculados pelo código. A IA só acrescenta a linha "Provável causa". Exemplo:
 
 ```
 🔴 Patas do Sol — nenhum Pix pago há 40 min
@@ -129,9 +160,9 @@ Painel: https://<painel>/alertas/123
 Responda "ok" para marcar como visto.
 ```
 
-### Bot de duas vias
+### Bot de duas vias (fase 3)
 
-A Evolution manda as mensagens recebidas (evento `MESSAGES_UPSERT`) para `POST /api/sentinel/whatsapp/webhook`. O backend confere a chave do webhook e se o número está em `ALERTS_WHATSAPP_ALLOWED`.
+O Telegram entrega as mensagens do grupo por webhook (`setWebhook` apontando para `POST /api/sentinel/telegram/webhook`, com `secret_token`) ou por `getUpdates`. O backend confere o segredo e se o `from.id` de quem mandou está em `TELEGRAM_ALLOWED_IDS`; qualquer outro id é ignorado em silêncio.
 
 | Comando | Resposta |
 |---|---|
@@ -143,18 +174,14 @@ A Evolution manda as mensagens recebidas (evento `MESSAGES_UPSERT`) para `POST /
 | `relatório` | Resumo do dia até agora |
 | qualquer outra pergunta | (fase 3) a IA responde com os mesmos dados agregados, sem PII |
 
+Reconhecer e silenciar pelo bot usam as **mesmas rotas** do painel (`/sentinel/alerts/:id/ack` e `/silence`), então os dois lados nunca discordam.
+
 ### Regras para não virar spam
 
 - **Crítico:** vai na hora. **Atenção:** vai num resumo a cada 1 h. **Info:** só no resumo diário (09:00).
 - O mesmo problema é **uma** mensagem; atualizações só quando piora ou resolve ("✅ resolvido após 25 min").
 - **Horário silencioso** configurável (ex.: 23h–7h só críticos).
-- **Escalonamento:** crítico sem "ok" em 15 min marca a pessoa seguinte da lista. Sem resposta em 30 min, Telegram também.
-
-### Riscos e alternativa
-
-- **Risco de banimento:** a Evolution usa o WhatsApp Web (não oficial). Use **um chip só para alertas**, nunca o número principal, e um grupo pequeno.
-- **Reserva:** manter o **Telegram** para quando a instância cair. A própria Sentinela alerta "WhatsApp fora" pelo Telegram.
-- **Se a estabilidade virar prioridade:** a **WhatsApp Cloud API** (oficial, da Meta) é paga por conversa e exige modelos de mensagem aprovados.
+- **Escalonamento:** crítico sem "ok" em 15 min marca a pessoa seguinte da lista.
 
 ---
 
@@ -164,8 +191,8 @@ A Evolution manda as mensagens recebidas (evento `MESSAGES_UPSERT`) para `POST /
 |---|---|---|---|
 | Causa provável | Ao abrir um alerta crítico ou de atenção | Pacote de evidências agregado: série de 5 min, gateways, webhooks, envios, Clarity, mudanças de configuração recentes | 1–2 frases e "o que conferir primeiro", com as evidências citadas |
 | Parecer de lançamento | Marcos de 6 h e 24 h | Série da página nova × irmãs, monitor sintético, Clarity | "saudável" / "atenção" + motivo + ações |
-| Resumo diário e semanal | 09:00 / segunda | Agregados do período | Texto curto para o WhatsApp e o painel |
-| Bot (fase 3) | Pergunta livre no WhatsApp | Ferramentas de leitura pré-aprovadas (consultas agregadas) | Resposta com números |
+| Resumo diário e semanal | 09:00 / segunda | Agregados do período | Texto curto para o Telegram e o painel |
+| Bot (fase 3) | Pergunta livre no Telegram | Ferramentas de leitura pré-aprovadas (consultas agregadas) | Resposta com números |
 
 **Regras:**
 - nenhum dado pessoal vai para o modelo;
@@ -187,7 +214,7 @@ Modelo, prompts, esquema de saída e custo: ver o doc 02, §2.
 
 ## 7. Peças no backend
 
-- **Módulo `src/sentinel/`:** agendador, detectores puros, canais (`TelegramChannel`, `WhatsAppEvolutionChannel`, painel), monitor sintético e o serviço de IA.
+- **Módulo `src/sentinel/`:** agendador, detectores puros, canais (`TelegramChannel` e painel), monitor sintético e o serviço de IA.
 - **Tabelas, com migration só aditiva:**
   - `sentinel_alerts`: projeto, sinal, gravidade, estado, números, janela, IA, reconhecido por/quando, silenciado até;
   - `sentinel_launch_watches`: projeto, URL, início, fim, base usada, marcos e pareceres;
@@ -199,7 +226,7 @@ Modelo, prompts, esquema de saída e custo: ver o doc 02, §2.
   - `GET /sentinel/status` (farol);
   - `POST /sentinel/launches`, `GET /sentinel/launches`, `POST /sentinel/launches/:id/close`;
   - `GET|PUT /sentinel/settings/:slug`;
-  - `POST /sentinel/whatsapp/webhook` (pública, com chave).
+  - `POST /sentinel/telegram/webhook` (pública, conferida pelo `secret_token` do Telegram).
 - **No front**, seguindo o `CLAUDE.md`: tipos em `core/models`, serviço em `core/api-services`, handlers no mock com alertas simulados (e um botão na DevToolbar para "quebrar um gateway" e ver o alarme), linha no `docs/backend/02`.
 
 ---
@@ -209,9 +236,9 @@ Modelo, prompts, esquema de saída e custo: ver o doc 02, §2.
 | Fase | Entra | Prazo aproximado | Pronto quando |
 |---|---|---|---|
 | 0 | Pré-requisitos: Lote 1 de segurança do doc 01 e CI no backend (build + testes antes do deploy) | 2–3 dias | Deploy só sobe com CI verde |
-| 1 | Sentinela S1–S9 e S12 sem IA, tabela de alertas, Central de alertas + sino + farol + faixa, WhatsApp (envio) + Telegram | 1–2 semanas | Simular "gateway parado" no mock e em produção (projeto de teste) e receber o alerta nos dois canais em ≤ 10 min |
+| 1 | Sentinela S1–S9 e S12 sem IA, tabela de alertas, Central de alertas + sino + farol + faixa, Telegram com nova tentativa (B-81) | 1–2 semanas | Simular "gateway parado" no mock e em produção (projeto de teste) e receber o alerta no painel e no Telegram em ≤ 10 min |
 | 2 | Modo lançamento 24 h, monitor sintético, S10 (Clarity), causa provável e parecer pela IA | ~1 semana | Uma página nova real passa pelos 4 marcos com parecer |
-| 3 | Bot de duas vias, resumo diário/semanal, IA respondendo perguntas, reenvio automático | ~1 semana | Comandos funcionando só para números autorizados |
+| 3 | Bot de duas vias, resumo diário/semanal, IA respondendo perguntas, reenvio automático | ~1 semana | Comandos funcionando só para os ids autorizados |
 
 **Métricas de sucesso:**
 - tempo entre o problema começar e alguém ver (meta: < 15 min para críticos);
@@ -222,8 +249,8 @@ Modelo, prompts, esquema de saída e custo: ver o doc 02, §2.
 
 ## 9. Decisões que dependem de vocês
 
-1. **Evolution:** já existe uma instância? Onde roda, qual versão, qual número (chip só para alertas)?
-2. **Quem recebe:** lista de pessoas no grupo e a ordem de escalonamento dos críticos.
+1. **Canal:** ~~Evolution/WhatsApp~~ — **decidido em 26/09/2026: Telegram**, canal único (§4).
+2. **Quem recebe:** lista de pessoas no grupo do Telegram e a ordem de escalonamento dos críticos.
 3. **Horário silencioso:** das 23h às 7h, só críticos?
 4. **Limites iniciais:** quantos minutos sem pago contam como "parado" em cada projeto (depende do volume; o padrão sugerido vem da base de 4 semanas).
 5. **Modo lançamento automático:** ligar para toda página nova ou só com o botão?
@@ -241,7 +268,7 @@ Modelo, prompts, esquema de saída e custo: ver o doc 02, §2.
 | Detectores S1–S12 | `webhooks-nest-back/src/sentinel/detectors.ts` (regras puras, 30 testes em `src/sentinel/*.spec.ts`) | Números e regras como na tabela do §1, com duas diferenças: **S4** usa o resultado gravado de cada webhook (`error` e `no_match` na `wh_<slug>`), sem contar "assinatura inválida" à parte; **S9** mede só a taxa de 5xx (a latência p95 ficou para depois). |
 | Varredura de 5 min | `src/sentinel/sentinel.service.ts` + `sentinel.queries.ts` | Base = mesma janela nas 4 semanas anteriores. S1 usa a última hora "madura" (sem os 20 min mais recentes). Quando S2 (nenhum pagamento) dispara, S1 não avisa junto. Consulta que falha não resolve alerta. |
 | Ciclo do alerta | `src/sentinel/alerts.service.ts` | Pendente na 1ª janela, aberto na 2ª (avisa), resolvido após 2 janelas normais (avisa "✅ normalizou"). Piorar de atenção para crítico avisa de novo. Silenciado não avisa. |
-| Canal | Telegram existente (`NotificationsService`) | WhatsApp é o §4 (pendente). |
+| Canal | Telegram existente (`NotificationsService`) | É o canal definitivo (§4). Falta nova tentativa, gravidade por destino, horário silencioso e escalonamento. |
 | Modo lançamento | `src/sentinel/launch.ts` (regras) + `launch.service.ts` | Abre sozinho quando uma página (domínio + 1º segmento) recebe o primeiro checkout da história, ou pelo botão. Monitor a cada 2 min: status, tempo, HTML não vazio, pixel da Meta; só https público de domínio já visto no projeto (sem rede interna). Na página, a cada 1 min: S12 e S1 com a sensibilidade de lançamento contra a referência das irmãs. Marcos de 15 min, 1 h, 6 h (inclui Clarity da URL, se houver) e 24 h com parecer por regra. |
 | Rotas | `/sentinel/status`, `/alerts`, `/alerts/:id/ack`, `/alerts/:id/silence`, `/launches`, `/launches/:id`, `/launches/:id/close`, `POST /launches` | Permissões `alertas.view` / `alertas.edit`, escopo por projeto; o alerta global da API (`*`) só para admin. Ver `docs/backend/02` §4 e §9. |
 | Painel | Análise → **Lançamentos** (`src/app/features/analysis/launches.page.ts`, `launch-card.ts`, `launch-dialog.ts`) | Selo, monitor, referência, linha do tempo dos marcos, alertas da página, "Monitorar lançamento", "Encerrar observação", `?id=` do aviso. Mock completo e e2e (`e2e/launches.spec.ts`), axe nos dois temas. |
@@ -251,7 +278,7 @@ Modelo, prompts, esquema de saída e custo: ver o doc 02, §2.
 
 - **§2, itens que faltaram:** conferir no monitor se o **valor padrão** da página é o configurado; botão "Monitorar lançamento" também em Configurações → Por página; parecer de 24 h **escrito pela IA** (hoje é texto por regra).
 - **§3 Central de alertas:** sino, `/alertas`, farol na Visão geral, faixa vermelha, som/notificação do navegador. A API já existe (`/sentinel/status`, `/alerts`, `ack`, `silence`); falta a tela.
-- **§4 WhatsApp (Evolution API)** com bot de comandos, horário silencioso e escalonamento.
+- **§4 Telegram:** nova tentativa no envio (B-81 do doc 01), um destino por gravidade, horário silencioso, escalonamento e bot de comandos.
 - **§5 IA:** causa provável, parecer do lançamento, resumos, perguntas no bot.
 - **§6 Automações:** reenvio automático Utmify/Meta, reconsulta no gateway, checagem diária de configuração.
 - **`sentinel_settings`:** limites por projeto e destinatários (hoje os limites são os do §1, iguais para todos).

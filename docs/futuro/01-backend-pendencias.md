@@ -1828,6 +1828,8 @@ B-05 e B-09 dependem de B-04 e B-08 e só entram depois deles.
 ### B-81 · `ic-alerts` com alarme falso e mudo com o site fora; Telegram sem nova tentativa
 `degrada` · operação · M
 
+> **26/09/2026:** com a decisão de centralizar os avisos no Telegram (doc 03 §4), a parte do `NotificationsService` (nova tentativa e registro da falha) deixa de ser melhoria e passa a ser **pré-requisito da Fase 1 da Sentinela**: sem ela, um 429 do Telegram apaga o único aviso.
+
 - **O que é:** o `ic-alerts` é o único alerta automático de pagamentos. Roda a cada 15 min e compara a conversão da hora com os 14 dias anteriores. Tem defeitos que não dependem da IA. O `NotificationsService`, que ele usa e de que B-57, B-65 e B-68 também dependem, não tem nova tentativa nem fila.
 - **Evidência:**
   - backend: `webhooks-nest-back/src/ic-alerts/ic-alerts.service.ts:120-130` (`Date` real e `getHours()` contra colunas em hora de parede: a janela sai deslocada 3 h), `:190` e `:203-206` (com menos de 15 checkouts iniciados, o alerta aberto é resolvido), `:224-226` (`reconcile` só procura alerta aberto na hora corrente), `:159` e `:169` (`COUNT(*)` inclui os pagos sintéticos do B-47) e `:329` (ignora o retorno do envio);
