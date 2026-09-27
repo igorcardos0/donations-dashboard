@@ -295,3 +295,26 @@ Modelo, prompts, esquema de saída e custo: ver o doc 02, §2.
 4. Acompanhar `pm2 logs track-lusa-nest | grep -E "ensaio|Sentinela"` por algumas horas.
 5. Sem erros de consulta e com achados que fazem sentido: tirar o `SENTINEL_DRY_RUN`, reiniciar e ligar os outros projetos pelo painel.
 6. Se algum dia for preciso calar tudo sem o painel: `SENTINEL_ENABLED=0` e reiniciar.
+
+---
+
+## Precisão (26/09/2026, branch `feat/sentinela-precisao`)
+
+Para não disparar à toa, o S1 (queda de conversão) passou a seguir 6 passos, e todos os números ficam em **`webhooks-nest-back/src/sentinel/rules.ts`**:
+
+1. **Base robusta:** mediana das 4 semanas no mesmo horário; a semana fora da curva (feriado, incidente) sai.
+2. **Robôs fora:** um IP com 5 ou mais checkouts e nenhum pago não entra na conta.
+3. **Mistura de campanhas:** o esperado usa a conversão histórica de cada campanha que está entrando agora. Tráfego frio que entrou não é problema.
+4. **Teste exato** (binomial): a queda precisa ter chance de 1 em 100 ou menos de ser acaso.
+5. **Tamanho do efeito:** faltar pelo menos 3 doações e 30% de queda. Estatisticamente forte, mas pequeno, não avisa.
+6. **Persistência e histerese:** atenção abre em 3 checagens seguidas e crítico em 2. Depois de aberto, continua com critério mais frouxo (1 em 10 e 15%), para não abrir e fechar.
+
+Também entraram:
+- maturação aprendida por projeto (90% dos pagamentos chegam dentro dela);
+- histerese no S5 e no S7;
+- 10 min de aquecimento depois de reiniciar (deploy);
+- **reprocessamento do passado** (`node dist/sentinel/backtest.js`) para calibrar com dados reais antes de ligar.
+
+## ROI e a Utmify
+
+A API da Utmify **só recebe vendas** (`POST https://api.utmify.com.br/api-credentials/orders`). Não existe endpoint de leitura para gasto, ROI, dashboard ou pedidos, e o gasto que ela mostra vem da conexão direta com as contas de anúncio. Para ter gasto e ROI no painel, o caminho é ler o gasto **direto da Meta** (Marketing API → Insights da conta de anúncio; o projeto já guarda `metaAdAccountId`) e cruzar com as doações do banco por campanha. Fica como próxima ideia, sem implementação.

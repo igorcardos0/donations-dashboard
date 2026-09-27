@@ -111,6 +111,7 @@ Os serviços ficam em `src/app/core/api-services/*.api.ts` e os tipos em `src/ap
 | `FunnelsApi.saveDomainConfigs/saveSlugConfigs` | PUT | idem | `abrigos.edit` | igual. `page-domains` devolve o **subdomínio** ("doar"), não o host |
 | `RecordsApi.query/facets/all` | POST/GET | `/funnels/:slug/records[...]` | **`registros.view`** | igual; sem `includeFacets:false` o backend calcula as 7 facetas; `pageSize` ≤ 200; listas com máximo (ver `QUERY_LIST_LIMITS`) |
 | `RecordsApi.stats` | POST | `/funnels/:slug/records/stats` | `registros.view` | no ar desde `401eaff` (doc 04); `features.stats: true` |
+| `RecordsApi.checkouts` | POST | `/funnels/:slug/records/checkouts` `{dataFrom, dataTo}` | `registros.view` | **branch `feat/sentinela-precisao` do backend** → `features.checkoutInsights`. Por página: checkouts, pagos pelo checkout, valor, os 30 dias anteriores da página e a mediana/p75/melhor das páginas dos outros projetos da mesma região (EUA/BR), só agregados |
 | `RecordsApi.get` | GET | `/funnels/:slug/records/:leadId` | `registros.view` | no ar desde `401eaff` (doc 06 §2); `features.recordById: true` |
 | `IntegrationsApi.tokenUsage` | GET | `/utmify-tokens/:id/usage` | `tokens.view` (escopo do usuário) | no ar desde `401eaff` (doc 07 §3); `features.tokenUsage: true` |
 | `RecordsApi.markPayment/updateFields/dispatch` | POST | `/funnels/:slug/records/...` | **`registros.edit`** | igual; `dispatch` exige configuração do domínio (422 `NO_DOMAIN`, `NO_DOMAIN_CONFIG`, `NOTHING_TO_SEND`) |
@@ -234,3 +235,9 @@ Projeto **sem linha** na tabela entra vigiado quando a chave mestra está ligada
 - **No painel:** **Central de alertas** (`/alertas`) e aba **Análise → Lançamentos** (`alertas.view`; editar com `alertas.edit`), atrás de `features.sentinel` no `config.json` — ligar depois do deploy do backend.
 - **A Central não precisa de nada novo:** usa `GET /sentinel/status` (farol, a cada 60 s), `GET /sentinel/alerts?slug=&status=&limit=`, `POST /sentinel/alerts/:id/ack` e `POST /sentinel/alerts/:id/silence`. O filtro por tipo de problema é feito no navegador — a rota não recebe `signal`.
 - **Rotas do interruptor:** `GET /sentinel/settings` (`alertas.view`; devolve a chave mestra, os projetos com escolha gravada, `lockedOff` e `canEditGlobal`) e `PUT /sentinel/settings/:slug` (`alertas.edit`; `*` é a chave mestra e exige admin, um slug exige escopo). Corpo: `{ "enabled": true }`.
+
+### Regras e calibragem da Sentinela
+
+Todos os números que decidem um alarme ficam em **`webhooks-nest-back/src/sentinel/rules.ts`**, comentados. Depois de mudar um número:
+- rodar `npx jest src/sentinel`;
+- reprocessar o passado (só leitura), no servidor: `node dist/sentinel/backtest.js --days 30 --step 15 > /tmp/backtest.csv`. O resumo por projeto e sinal ("N alertas/semana") sai no terminal, e cada alerta que teria saído fica no CSV.

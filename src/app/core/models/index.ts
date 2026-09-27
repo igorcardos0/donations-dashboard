@@ -1,6 +1,7 @@
 export * from './auth';
 export * from './clarity';
 export * from './sentinel';
+export * from './insights';
 export * from './funnel';
 export * from './integrations';
 export * from './metrics';

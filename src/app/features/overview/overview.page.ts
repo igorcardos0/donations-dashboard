@@ -27,6 +27,7 @@ import { CompositionCard } from './composition-card';
 import { DropoffCard } from './dropoff-card';
 import { RecentActivity } from './recent-activity';
 import { TopCampaigns } from './top-campaigns';
+import { TopCheckouts } from './top-checkouts';
 import { TrendChart } from './trend-chart';
 
 const CARD = 'bg-card text-card-foreground ring-foreground/10 rounded-xl p-4 ring-1 sm:p-5';
@@ -47,6 +48,7 @@ const CARD = 'bg-card text-card-foreground ring-foreground/10 rounded-xl p-4 rin
     CompositionCard,
     DropoffCard,
     TopCampaigns,
+    TopCheckouts,
     RecentActivity,
     HlmButton,
     NgIcon,
@@ -149,6 +151,11 @@ const CARD = 'bg-card text-card-foreground ring-foreground/10 rounded-xl p-4 rin
           <app-top-campaigns [groups]="stats.data()?.groups" [currency]="currency()" (open)="openCampaign($event)" />
         </section>
       }
+      @if (checkoutsEnabled) {
+        <section [class]="card" aria-label="Checkouts que mais convertem">
+          <app-top-checkouts [data]="checkoutInsights.data()" />
+        </section>
+      }
     }
   `,
 })
@@ -161,6 +168,7 @@ export class OverviewPage {
   private readonly router = inject(Router);
   private readonly url = injectRecordsUrlState();
   protected readonly statsEnabled = inject(RUNTIME_CONFIG).features.stats;
+  protected readonly checkoutsEnabled = inject(RUNTIME_CONFIG).features.checkoutInsights;
   protected readonly card = CARD;
 
   protected readonly currency = this.ctx.currency;
@@ -239,6 +247,13 @@ export class OverviewPage {
     }),
     intervalMs: 30_000,
     fetch: (p) => this.api.stats(p.slug, { dataFrom: p.dataFrom, dataTo: p.dataTo, bucket: p.bucket, groupBy: 'campaign' }),
+  });
+
+  /** "Checkouts que mais convertem": muda devagar (histórico e região), relê a cada 5 min. */
+  protected readonly checkoutInsights = liveQuery({
+    params: computed(() => (this.checkoutsEnabled ? this.base() : null)),
+    intervalMs: 5 * 60_000,
+    fetch: (p) => this.api.checkouts(p.slug, { dataFrom: p.dataFrom, dataTo: p.dataTo }),
   });
 
   /** Total dos registros manuais no período (módulo). */
