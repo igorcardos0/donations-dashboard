@@ -26,8 +26,6 @@ export interface RuntimeConfig {
     tokenUsage: boolean;
     /** Rotas /sentinel/* (docs/futuro/03): aba Lançamentos na Análise. */
     sentinel: boolean;
-    /** POST /records/checkouts: "Checkouts que mais convertem" na Visão geral. */
-    checkoutInsights: boolean;
   };
 }
 
@@ -37,12 +35,12 @@ export const DEFAULT_RUNTIME_CONFIG: RuntimeConfig = {
   authMode: 'bearer',
   realtimeMs: 8000,
   // Padrão = o que o backend real já tem hoje. O mock liga tudo (withMockFeatures).
-  features: { stats: false, recordSort: false, modules: false, recordById: false, tokenUsage: false, sentinel: false, checkoutInsights: false },
+  features: { stats: false, recordSort: false, modules: false, recordById: false, tokenUsage: false, sentinel: false },
 };
 
 /** O backend simulado implementa tudo o que ainda está pendente no real. */
 export function withMockFeatures(cfg: RuntimeConfig): RuntimeConfig {
-  return { ...cfg, features: { stats: true, recordSort: true, modules: true, recordById: true, tokenUsage: true, sentinel: true, checkoutInsights: true } };
+  return { ...cfg, features: { stats: true, recordSort: true, modules: true, recordById: true, tokenUsage: true, sentinel: true } };
 }
 
 export const RUNTIME_CONFIG = new InjectionToken<RuntimeConfig>('RUNTIME_CONFIG');

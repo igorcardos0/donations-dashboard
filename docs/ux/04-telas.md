@@ -14,7 +14,6 @@ E-mail, senha com mostrar/ocultar, "Permanecer conectado por 30 dias". Erros cla
 - **Campanhas que mais arrecadaram:** clique filtra Doações pela campanha.
 - **Farol da Sentinela** no cabeçalho (`alertas.view`, com `features.sentinel`): "Sem alertas" / "N alertas", em verde, laranja ou vermelho, levando à Central já filtrada. Some com a Sentinela desligada.
 
-**Checkouts que mais convertem** (`features.checkoutInsights`): por página (domínio + caminho), checkouts, pagos, conversão, variação contra os 30 dias anteriores da própria página e contra a mediana das páginas dos outros projetos da mesma região (EUA ou Brasil). Páginas com menos de 30 checkouts aparecem com "poucos dados" e ficam fora das sugestões. Até 4 sugestões: quedas contra o histórico, o checkout que mais converte, quantas doações a mais viriam realocando tráfego, e página abaixo da mediana da região. Abaixo, **Meio de pagamento em cada checkout**: por página com volume, a conversão de cada meio escolhido (QR code Pix InfoPago/Woovi, QR code Pix mensal, cartão GiveWP único/mensal, sem meio escolhido), com "mais converte"; no cartão, Stripe × PayPal só nos pagos (vem do webhook). Pix direto não passa pelo checkout. Sugestão extra: o meio que mais converte na página de maior volume.
 
 ## ✅ Doações
 - **Visões** em abas: Todos · Pagos · Pendentes · Pix direto · Recorrentes. Projetos com o módulo de campanha: Campanha · Campanha recorrente · Automáticos · Todos · Pagos, mais os atalhos Manuais e App.

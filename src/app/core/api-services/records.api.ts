@@ -10,7 +10,6 @@ import {
   type RecordsQueryResult,
   type RecordsStats,
   type RecordsStatsParams,
-  type CheckoutInsights,
 } from '@core/models';
 import { ApiClient } from '../api/api-client';
 
@@ -32,11 +31,6 @@ export class RecordsApi {
   /** [novo] Série temporal + grupos. Ver docs/backend/04-endpoint-stats.md. */
   stats(slug: string, params: RecordsStatsParams): Observable<RecordsStats> {
     return this.api.post<RecordsStats>(`/funnels/${slug}/records/stats`, params);
-  }
-
-  /** "Checkouts que mais convertem" (features.checkoutInsights): período, histórico da página e comparação com a região. */
-  checkouts(slug: string, params: { dataFrom: string | null; dataTo: string | null }): Observable<CheckoutInsights> {
-    return this.api.post<CheckoutInsights>(`/funnels/${slug}/records/checkouts`, params);
   }
 
   all(slug: string, limit = 5000): Observable<{ funnel: FunnelSummary; total: number; records: IshLunaRecord[] }> {
