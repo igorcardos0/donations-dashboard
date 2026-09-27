@@ -1,4 +1,4 @@
-import type { CheckoutInsights } from '@core/models';
+import type { CheckoutInsights, CheckoutMethodStat } from '@core/models';
 
 /**
  * "Checkouts que mais convertem": linhas da tabela e sugestões a partir do
@@ -61,7 +61,68 @@ export function checkoutRows(ins: CheckoutInsights): CheckoutRow[] {
   return rows.sort((a, b) => Number(a.lowSample) - Number(b.lowSample) || (b.conversion ?? -1) - (a.conversion ?? -1) || b.checkouts - a.checkouts);
 }
 
-/** Até 4 sugestões, na ordem: quedas, o melhor checkout, realocação de tráfego, abaixo da região. */
+/** Nome do meio de pagamento escolhido no checkout. */
+export const METHOD_LABELS: Record<string, string> = {
+  pix_infopago: 'QR code Pix (InfoPago)',
+  pix_woovi: 'QR code Pix (Woovi)',
+  pix_transfeera: 'Pix (Transfeera)',
+  pix_automatico: 'QR code Pix mensal (Pix Automático)',
+  cartao: 'Cartão (GiveWP)',
+  cartao_recorrente: 'Cartão mensal (GiveWP)',
+  iugu: 'Iugu',
+  pix_direto: 'Pix direto',
+  sem_meio: 'Sem meio escolhido',
+};
+export const methodLabel = (m: string) => METHOD_LABELS[m] ?? m;
+
+/** Como o pago do cartão pagou (vem do webhook do GiveWP). */
+export function paidByLabel(gateway: string): string {
+  const g = gateway.toLowerCase();
+  if (g.includes('stripe')) return 'Stripe';
+  if (g.includes('paypal')) return 'PayPal';
+  return g === 'desconhecido' || !g ? 'não informado' : gateway;
+}
+
+export interface MethodRow {
+  method: string;
+  label: string;
+  checkouts: number;
+  paid: number;
+  conversion: number | null;
+  lowSample: boolean;
+  /** "Stripe 70 · PayPal 12" (só cartão). */
+  paidBy: string | null;
+  best: boolean;
+}
+
+/**
+ * Meios de uma página, do que mais converte para o que menos (com volume
+ * primeiro). "Sem meio escolhido" vai por último: quem saiu antes de escolher.
+ */
+export function methodRows(methods: CheckoutMethodStat[]): MethodRow[] {
+  const rows = methods
+    .filter((m) => m.checkouts > 0)
+    .map((m) => ({
+      method: m.method,
+      label: methodLabel(m.method),
+      checkouts: m.checkouts,
+      paid: m.paid,
+      conversion: rate(m.paid, m.checkouts),
+      lowSample: m.checkouts < CHECKOUT_MIN_SAMPLE,
+      paidBy: m.paidBy.length ? m.paidBy.map((p) => `${paidByLabel(p.gateway)} ${p.paid}`).join(' · ') : null,
+      best: false,
+    }));
+  const chosen = (r: MethodRow) => r.method !== 'sem_meio';
+  rows.sort(
+    (a, b) =>
+      Number(!chosen(a)) - Number(!chosen(b)) || Number(a.lowSample) - Number(b.lowSample) || (b.conversion ?? -1) - (a.conversion ?? -1),
+  );
+  const top = rows.find((r) => chosen(r) && !r.lowSample);
+  if (top && rows.filter((r) => chosen(r) && !r.lowSample).length > 1) top.best = true;
+  return rows;
+}
+
+/** Até 4 sugestões, na ordem: quedas, o melhor checkout, meios de pagamento, realocação de tráfego, abaixo da região. */
 export function checkoutSuggestions(ins: CheckoutInsights): CheckoutSuggestion[] {
   const rows = checkoutRows(ins).filter((r) => !r.lowSample && r.conversion !== null);
   if (!rows.length) {
@@ -93,6 +154,24 @@ export function checkoutSuggestions(ins: CheckoutInsights): CheckoutSuggestion[]
       `${best.path} (${best.domain}) é o checkout que mais converte: ${pct(best.conversion!)} (${best.paid} doações).` +
       (b ? (beatsRegion ? ` Está acima de 75% dos checkouts dos projetos ${region} (mediana ${pct(b.median)}).` : ` Mediana dos projetos ${region}: ${pct(b.median)}.`) : ''),
   });
+
+  // Meio de pagamento que mais converte na página de maior volume com 2+ meios comparáveis.
+  const byVolume = [...rows].sort((x, y) => y.checkouts - x.checkouts);
+  for (const r of byVolume) {
+    const page = ins.pages.find((p) => `${p.domain}|${p.slug}` === r.key);
+    const ms = methodRows(page?.methods ?? []).filter((m) => m.method !== 'sem_meio' && !m.lowSample && m.conversion !== null);
+    if (ms.length < 2) continue;
+    const hi = ms[0];
+    const lo = ms[ms.length - 1];
+    const extra = Math.round((hi.conversion! - lo.conversion!) * lo.checkouts);
+    if (hi.conversion! - lo.conversion! >= 0.1) {
+      out.push({
+        tone: 'info',
+        text: `Em ${r.path}, ${hi.label} converte ${pct(hi.conversion!)} e ${lo.label} ${pct(lo.conversion!)}. Destacar ${hi.label} no checkout pode trazer até ~${extra} doações a mais no período.`,
+      });
+    }
+    break;
+  }
 
   // Realocar tráfego do pior (com volume) para o melhor.
   const worst = rows[rows.length - 1];

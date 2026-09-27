@@ -3,6 +3,17 @@
  * (backend: src/insights). Checkout = página (domínio + 1º segmento do caminho).
  * Conversão = pagos pelo checkout ÷ (pendentes + pagos pelo checkout).
  */
+/** Meio de pagamento escolhido no checkout, numa página. */
+export interface CheckoutMethodStat {
+  /** 'pix_infopago' | 'pix_woovi' | 'pix_transfeera' | 'pix_automatico' | 'cartao' | 'cartao_recorrente' | 'iugu' | 'sem_meio' | outro. */
+  method: string;
+  checkouts: number;
+  paid: number;
+  valueCents: number;
+  /** Só no cartão (GiveWP): como os PAGOS pagaram ('stripe_payment_element', 'paypal'…). */
+  paidBy: { gateway: string; paid: number }[];
+}
+
 export interface CheckoutPageStat {
   domain: string;
   /** 1º segmento do caminho ("" = raiz). */
@@ -13,6 +24,8 @@ export interface CheckoutPageStat {
   valueCents: number;
   /** A mesma página nos 30 dias antes do período. */
   history: { checkouts: number; paid: number };
+  /** Por meio de pagamento (mais checkouts primeiro). */
+  methods: CheckoutMethodStat[];
 }
 
 export interface CheckoutBenchmark {

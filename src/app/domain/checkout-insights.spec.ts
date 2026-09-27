@@ -1,7 +1,7 @@
-import type { CheckoutInsights, CheckoutPageStat } from '@core/models';
-import { checkoutRows, checkoutSuggestions } from './checkout-insights';
+import type { CheckoutInsights, CheckoutMethodStat, CheckoutPageStat } from '@core/models';
+import { checkoutRows, checkoutSuggestions, methodRows } from './checkout-insights';
 
-const page = (slug: string, checkouts: number, paid: number, history: [number, number] = [0, 0]): CheckoutPageStat => ({
+const page = (slug: string, checkouts: number, paid: number, history: [number, number] = [0, 0], methods: CheckoutMethodStat[] = []): CheckoutPageStat => ({
   domain: 'doe.kyle.org',
   slug,
   url: `https://doe.kyle.org/${slug}`,
@@ -9,6 +9,14 @@ const page = (slug: string, checkouts: number, paid: number, history: [number, n
   paid,
   valueCents: paid * 2000,
   history: { checkouts: history[0], paid: history[1] },
+  methods,
+});
+const method = (m: string, checkouts: number, paid: number, paidBy: CheckoutMethodStat['paidBy'] = []): CheckoutMethodStat => ({
+  method: m,
+  checkouts,
+  paid,
+  valueCents: paid * 2000,
+  paidBy,
 });
 const ins = (pages: CheckoutPageStat[], benchmark: CheckoutInsights['benchmark'] = null): CheckoutInsights => ({ region: 'US', currency: 'USD', pages, benchmark });
 
@@ -41,5 +49,24 @@ describe('checkouts que mais convertem', () => {
   it('poucos dados: só o aviso; sem páginas: nada', () => {
     expect(checkoutSuggestions(ins([page('a', 10, 3)]))[0].text).toContain('poucos dados');
     expect(checkoutSuggestions(ins([]))).toEqual([]);
+  });
+
+  it('meios da página: o que mais converte primeiro, "sem meio" no fim, Stripe/PayPal nos pagos do cartão', () => {
+    const rows = methodRows([
+      method('cartao', 100, 40, [{ gateway: 'stripe_payment_element', paid: 30 }, { gateway: 'paypal', paid: 10 }]),
+      method('sem_meio', 80, 0),
+      method('pix_infopago', 300, 240),
+      method('pix_automatico', 12, 6),
+    ]);
+    expect(rows.map((r) => r.label)).toEqual(['QR code Pix (InfoPago)', 'Cartão (GiveWP)', 'QR code Pix mensal (Pix Automático)', 'Sem meio escolhido']);
+    expect(rows[0].best).toBe(true);
+    expect(rows[1].paidBy).toBe('Stripe 30 · PayPal 10');
+    expect(rows[2].lowSample).toBe(true);
+  });
+
+  it('sugere o meio que mais converte na página de maior volume', () => {
+    const s = checkoutSuggestions(ins([page('adrielly', 400, 280, [0, 0], [method('pix_infopago', 300, 240), method('cartao', 100, 40)])]));
+    expect(s.map((x) => x.text).join(' ')).toContain('Em /adrielly, QR code Pix (InfoPago) converte 80% e Cartão (GiveWP) 40%');
+    expect(s.map((x) => x.text).join(' ')).toContain('~40 doações a mais');
   });
 });

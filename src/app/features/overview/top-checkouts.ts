@@ -2,7 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideArrowDownRight, lucideArrowUpRight, lucideCircleCheck, lucideInfo, lucideLightbulb, lucideMinus, lucideTriangleAlert } from '@ng-icons/lucide';
 import type { CheckoutInsights } from '@core/models';
-import { checkoutRows, checkoutSuggestions, regionLabel } from '@domain/checkout-insights';
+import { checkoutRows, checkoutSuggestions, methodRows, regionLabel } from '@domain/checkout-insights';
 import { formatCents, formatInt, formatPct } from '@domain/money';
 
 /** Qual checkout (página) converte mais, com histórico, comparação com a região e sugestões. */
@@ -90,6 +90,52 @@ import { formatCents, formatInt, formatPct } from '@domain/money';
           </tbody>
         </table>
       </div>
+
+      @if (methodBlocks().length) {
+        <div class="flex flex-col gap-3">
+          <div>
+            <h3 class="text-sm font-medium">Meio de pagamento em cada checkout</h3>
+            <p class="text-muted-foreground mt-0.5 text-xs">
+              Conversão de cada meio escolhido na página. No cartão, Stripe e PayPal só aparecem nos pagos (o checkout não sabe antes qual será usado). Pix direto não
+              passa pelo checkout e fica em Composição das doações.
+            </p>
+          </div>
+          <div class="grid gap-3 lg:grid-cols-2">
+            @for (b of methodBlocks(); track b.key) {
+              <section class="flex flex-col gap-2 rounded-lg border p-3" [attr.aria-label]="'Meios de pagamento em ' + b.path">
+                <p class="text-sm font-medium break-all">
+                  {{ b.path }} <span class="text-muted-foreground text-xs font-normal">{{ b.domain }}</span>
+                </p>
+                <ul class="flex flex-col gap-2">
+                  @for (m of b.methods; track m.method) {
+                    <li class="flex flex-col gap-1 text-sm" [class.text-muted-foreground]="m.lowSample || m.method === 'sem_meio'">
+                      <div class="flex flex-wrap items-center gap-x-2">
+                        <span class="font-medium">{{ m.label }}</span>
+                        @if (m.best) {
+                          <span class="bg-status-good/12 text-status-good-text rounded px-1.5 py-px text-[11px] font-medium">mais converte</span>
+                        }
+                        @if (m.lowSample && m.method !== 'sem_meio') {
+                          <span class="bg-status-warning/15 rounded px-1.5 py-px text-[11px]">poucos dados</span>
+                        }
+                        <span class="text-muted-foreground ms-auto text-xs tabular">{{ int(m.paid) }} de {{ int(m.checkouts) }}</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <div class="bg-muted h-1.5 flex-1 overflow-hidden rounded-full" aria-hidden="true">
+                          <div class="h-full rounded-full" [class]="m.best ? 'bg-status-good' : 'bg-[var(--chart-1)]'" [style.width.%]="(m.conversion ?? 0) * 100"></div>
+                        </div>
+                        <span class="w-14 text-right tabular">{{ pct(m.conversion) }}</span>
+                      </div>
+                      @if (m.paidBy) {
+                        <p class="text-muted-foreground text-xs">Pagos: {{ m.paidBy }}</p>
+                      }
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+          </div>
+        </div>
+      }
     }
   `,
 })
@@ -98,6 +144,16 @@ export class TopCheckouts {
 
   protected readonly rows = computed(() => (this.data() ? checkoutRows(this.data()!) : []));
   protected readonly suggestions = computed(() => (this.data() ? checkoutSuggestions(this.data()!) : []));
+  /** Até 4 páginas com volume, com os meios de pagamento de cada uma. */
+  protected readonly methodBlocks = computed(() => {
+    const d = this.data();
+    if (!d) return [];
+    return this.rows()
+      .filter((r) => !r.lowSample)
+      .slice(0, 4)
+      .map((r) => ({ key: r.key, path: r.path, domain: r.domain, methods: methodRows(d.pages.find((p) => `${p.domain}|${p.slug}` === r.key)?.methods ?? []) }))
+      .filter((b) => b.methods.length);
+  });
   protected readonly region = computed(() => regionLabel(this.data()?.region ?? 'BR'));
   protected readonly maxConv = computed(() => Math.max(0.0001, ...this.rows().map((r) => r.conversion ?? 0)));
 
