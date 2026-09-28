@@ -33,7 +33,12 @@
 | Sentinel | **Sentinela** | O vigia de pagamentos (compara cada projeto com ele mesmo) |
 | Launch watch | **Lançamento em observação** | Página nova vigiada por 24 h |
 | Milestone | **Marco** | 15 min, 1 h, 6 h e 24 h, cada um com parecer |
-| Alert center | **Central de alertas** | A tela `/alertas` |
+| Alert center | **Central de alertas** | A aba Alertas de `/alertas` |
+| Watch settings | **O que vigiar** | A aba `/alertas/vigiar`: o que cada projeto vigia e para onde vai |
+| Channel: off / panel / telegram | **Desligado** / **Painel** / **Telegram** | Desligado = não é avaliado; Painel = aparece em Alertas, sem mensagem; Telegram = Alertas + mensagem no grupo. No resumo: "só no painel" |
+| Quiet hours | **Horário silencioso** | Só crítico vai para o Telegram nesse horário |
+| Active campaign | **Campanha no ar** | Checkouts com utm_campaign nas últimas 3 h; sem isso o projeto fica "Pausado: sem campanha no ar" |
+| Closed (not resolved) | **Encerrado** | Fechado sem ter normalizado (tipo desligado, projeto fora, sem campanha, observação encerrada). Nunca "Resolvido" |
 | Acknowledge | **Vi** (botão) / **Visto** (estado) | Nunca "reconhecer": ninguém fala assim |
 | Silence / mute | **Silenciar** | 1, 6 ou 24 h; some do aviso, fica na Central |
 | Beacon / status light | **Farol** | Verde, laranja ou vermelho por projeto |

@@ -106,7 +106,7 @@ Cada detector é uma função pura e testada (ex.: `src/sentinel/detectors/*.ts`
   - **Reenviar envios** (S7) — **fora da v1** (depende do §6);
   - **Ver doações**, que abre Doações do projeto, nos sinais que aparecem nos registros; e **Ver o lançamento** quando o alerta veio de uma página em observação.
 - **Permissões novas:** `alertas.view` (ver) e `alertas.edit` (reconhecer, silenciar, configurar limites e destinatários).
-- **Interruptor (feito em 26/09/2026):** em Análise → Lançamentos, uma **chave mestra** (só admin) e um interruptor **por projeto**. Estado na tabela `sentinel_settings`, lida pelo backend a cada 30 s; `SENTINEL_ENABLED=0` no `.env` tranca tudo desligado e o painel não liga. Desligar pede confirmação. Ver `docs/backend/02` §9.
+- **Interruptor (feito em 26/09/2026; desde 28/09/2026 em Alertas → O que vigiar):** uma **chave mestra** (só admin) e um interruptor **por projeto**. Estado na tabela `sentinel_settings`, lida pelo backend a cada 30 s; `SENTINEL_ENABLED=0` no `.env` tranca tudo desligado e o painel não liga. Desligar pede confirmação. Ver `docs/backend/02` §9.
 
 **Atualização: 60 s, não os 8 s do resto do painel.** A varredura da Sentinela roda a cada 5 min, então perguntar de 8 em 8 s custa 37 chamadas para cada achado novo. Passar `intervalMs: 60_000` no `liveQuery` (`src/app/core/realtime/live-query.ts:74`) já resolve. Depois pode virar SSE.
 
@@ -275,7 +275,7 @@ Modelo, prompts, esquema de saída e custo: ver o doc 02, §2.
 | Canal | Telegram existente (`NotificationsService`) | É o canal definitivo (§4). Falta nova tentativa, gravidade por destino, horário silencioso e escalonamento. |
 | Modo lançamento | `src/sentinel/launch.ts` (regras) + `launch.service.ts` | Abre sozinho quando uma página (domínio + 1º segmento) recebe o primeiro checkout da história, ou pelo botão. Monitor a cada 2 min: status, tempo, HTML não vazio, pixel da Meta; só https público de domínio já visto no projeto (sem rede interna). Na página, a cada 1 min: S12 e S1 com a sensibilidade de lançamento contra a referência das irmãs. Marcos de 15 min, 1 h, 6 h (inclui Clarity da URL, se houver) e 24 h com parecer por regra. |
 | Rotas | `/sentinel/status`, `/alerts`, `/alerts/:id/ack`, `/alerts/:id/silence`, `/launches`, `/launches/:id`, `/launches/:id/close`, `POST /launches` | Permissões `alertas.view` / `alertas.edit`, escopo por projeto; o alerta global da API (`*`) só para admin. Ver `docs/backend/02` §4 e §9. |
-| Painel | **Central de alertas** (`src/app/features/alerts/alerts.page.ts`, `layout/alerts-bell.ts`, `layout/critical-banner.ts`, `shared/ui/sentinel-beacon.ts`, `core/sentinel/sentinel.store.ts`) e Análise → **Lançamentos** (`src/app/features/analysis/launches.page.ts`, `launch-card.ts`, `launch-dialog.ts`, `sentinel-switch.ts`) | Selo, monitor, referência, linha do tempo dos marcos, alertas da página, "Monitorar lançamento", "Encerrar observação", `?id=` do aviso e o **interruptor** (chave mestra + projeto). Mock completo e e2e (`e2e/launches.spec.ts`), axe nos dois temas. |
+| Painel | **Alertas** (`src/app/features/alerts/`): Central (`alerts.page.ts`), **Lançamentos** (`launches.page.ts`, `launch-card.ts`, `launch-dialog.ts`) e **O que vigiar** (`watch.page.ts`, `watch-master.ts`, `watch-project.ts`); mais `layout/alerts-bell.ts`, `layout/critical-banner.ts`, `shared/ui/sentinel-beacon.ts`, `core/sentinel/sentinel.store.ts` | Selo, monitor, referência, linha do tempo dos marcos, alertas da página, "Monitorar lançamento", "Encerrar observação", `?id=` do aviso e o **interruptor** (chave mestra + projeto). Mock completo e e2e (`e2e/launches.spec.ts`), axe nos dois temas. |
 | Ligar com segurança | `.env` | `SENTINEL_ENABLED=1` liga; `SENTINEL_DRY_RUN=1` só registra no log o que acharia (validar as consultas em produção antes de avisar de verdade). Com a Sentinela ligada, o `ic-alerts` antigo fica calado. |
 
 ### Guardado para depois
@@ -285,7 +285,7 @@ Modelo, prompts, esquema de saída e custo: ver o doc 02, §2.
 - **§4 Telegram:** nova tentativa no envio (B-81 do doc 01), um destino por gravidade, horário silencioso, escalonamento e bot de comandos.
 - **§5 IA:** causa provável, parecer do lançamento, resumos, perguntas no bot.
 - **§6 Automações:** reenvio automático Utmify/Meta, reconsulta no gateway, checagem diária de configuração.
-- **`sentinel_settings`:** a tabela já existe e guarda o liga/desliga por projeto; faltam **limites por projeto** e **destinatários** (hoje os limites são os do §1, iguais para todos).
+- **`sentinel_settings`:** guarda o liga/desliga e o "O que vigiar" (ver abaixo); faltam **limites por projeto** e **destinatários** (hoje os limites são os do §1, iguais para todos).
 
 ### Para subir
 
@@ -314,6 +314,20 @@ Também entraram:
 - histerese no S5 e no S7;
 - 10 min de aquecimento depois de reiniciar (deploy);
 - **reprocessamento do passado** (`node dist/sentinel/backtest.js`) para calibrar com dados reais antes de ligar.
+
+## O que vigiar e menos ruído (28/09/2026, branches `fix/sentinela-ruido` do backend)
+
+Pedido: alerta só de projeto com campanha no ar e só do que faz sentido, com escolha por projeto do que é vigiado e do que vai para o Telegram. Tudo de alerta e monitoramento foi para **Alertas** (abas Alertas, Lançamentos e O que vigiar; Lançamentos saiu de Análise).
+
+- **Alarmes falsos corrigidos** (vistos em produção):
+  - "Meio de pagamento parado" em **"(sem meio)"** (pago sem gateway gravado) — não é meio de pagamento, saiu do S3.
+  - "Meio de pagamento parado" em **infopago_pix_direto** depois do failover com a Iugu (22/09) — o S3 só avisa quando os outros meios **não** assumiram o volume do parado (compara, na última hora, "normal dos outros + normal deste" contra "só o normal dos outros").
+  - "Página fora do ar" em **http://localhost:3000/…** — checkout de teste de dev contra a API de produção abria lançamento. Localhost, IP e http não abrem mais, e a observação que já existia é encerrada sozinha.
+- **Escolha por projeto** (`sentinel_settings.config`): vigiar ou não, **só com campanha no ar** (padrão: sim; `rules.campanha`) e, para cada tipo de alerta e para os lançamentos, **Desligado / Painel / Telegram**. Recomendado em `src/sentinel/watch.ts`.
+- **Chave mestra:** **horário silencioso** (só crítico no Telegram) e o canal dos erros da API.
+- **Encerrado ≠ resolvido:** o que deixou de ser vigiado (tipo desligado, projeto fora, sem campanha, observação encerrada) é fechado sem mensagem, com `closed_reason`, e aparece como "Encerrado".
+- **Sem "✅ normalizou" de alerta que nunca foi ao Telegram.**
+- **`ic-alerts`** respeita a escolha explícita: projeto fora da vigilância ou "Conversão caiu" fora do Telegram também o calam.
 
 ## ROI e a Utmify
 

@@ -1,4 +1,13 @@
-import type { LaunchMilestone, LaunchMilestoneKey, SentinelAlert, SentinelCheck, SentinelLaunch } from '@core/models';
+import type {
+  LaunchMilestone,
+  LaunchMilestoneKey,
+  SentinelAlert,
+  SentinelChannel,
+  SentinelCheck,
+  SentinelLaunch,
+  SentinelQuietHours,
+  SentinelWatchKey,
+} from '@core/models';
 import { LAUNCH_MILESTONES } from '@domain/sentinel';
 import { rngFor } from '../util';
 
@@ -11,7 +20,44 @@ export interface MockSentinel {
    * Interruptor (sentinel_settings do backend). `global: null` = sem linha, vale
    * o padrão do servidor; aqui o padrão do mock é ligada, para a tela ter dados.
    */
-  settings: { global: boolean | null; projects: Record<string, boolean>; updatedBy: string | null; updatedAt: string | null };
+  settings: {
+    global: boolean | null;
+    projects: Record<string, boolean>;
+    /** "O que vigiar" gravado por projeto (coluna `config` do backend). Sem chave = recomendado. */
+    watch: Record<string, { onlyActiveCampaign?: boolean; channels?: Partial<Record<SentinelWatchKey, SentinelChannel>> }>;
+    /** Linha `*`: horário silencioso e canal dos erros da API. */
+    globalWatch: { quietHours?: SentinelQuietHours | null; apiErrors?: SentinelChannel };
+    updatedBy: string | null;
+    updatedAt: string | null;
+  };
+}
+
+/** Igual a WATCH_DEFAULTS do backend (src/sentinel/watch.ts), na ordem da tela. */
+export const MOCK_WATCH_DEFAULTS: Record<SentinelWatchKey, SentinelChannel> = {
+  pagamentos_parados: 'telegram',
+  gateway_parado: 'telegram',
+  checkouts_sem_pagamento: 'telegram',
+  webhook_erro: 'telegram',
+  envio_falhando: 'telegram',
+  pagina_fora: 'telegram',
+  recorrencia_recusas: 'panel',
+  valor_fora: 'panel',
+  identificacao_ruim: 'panel',
+  pico_checkouts: 'panel',
+  pagina_atrito: 'panel',
+  lancamento: 'panel',
+};
+
+/** Igual a RULES.campanha do backend. */
+export const MOCK_CAMPAIGN_RULE = { hours: 3, minCheckouts: 3 };
+
+/**
+ * "Campanha no ar" simulada: fixa por projeto, para a tela e os testes serem
+ * previsíveis. Lar dos Bigodes fica sem campanha (mostra o "pausado").
+ */
+export function mockCampaignCheckouts(slug: string): number {
+  if (slug === 'lar-dos-bigodes') return 1;
+  return 12 + Math.floor(rngFor(`campanha:${slug}`)() * 60);
 }
 
 const MIN = 60_000;
@@ -44,6 +90,7 @@ function alert(p: Partial<SentinelAlert> & Pick<SentinelAlert, 'id' | 'slug' | '
     acknowledgedAt: null,
     acknowledgedBy: null,
     silencedUntil: null,
+    closedReason: null,
     ...p,
   };
 }
@@ -152,6 +199,21 @@ export function seedSentinel(nowMs: number): MockSentinel {
       },
       nowMs - 42 * MIN,
     ),
+    // Encerrado sem normalizar: o projeto ficou sem campanha no ar.
+    alert(
+      {
+        id: 5,
+        slug: 'lar-dos-bigodes',
+        signal: 'valor_fora',
+        severity: 'warning',
+        status: 'resolved',
+        title: 'Ticket médio da última hora em R$ 12,00 (normal R$ 45,00)',
+        details: ['11 pagos na última hora.'],
+        resolvedAt: iso(nowMs - 3 * 60 * MIN),
+        closedReason: 'no_campaign',
+      },
+      nowMs - 4 * 60 * MIN,
+    ),
     alert(
       {
         id: 3,
@@ -168,7 +230,7 @@ export function seedSentinel(nowMs: number): MockSentinel {
       badStart + 3 * 60 * MIN,
     ),
   ];
-  return { seq: 10, alerts, launches, settings: { global: true, projects: {}, updatedBy: null, updatedAt: null } };
+  return { seq: 10, alerts, launches, settings: { global: true, projects: {}, watch: {}, globalWatch: {}, updatedBy: null, updatedAt: null } };
 }
 
 /** Checagens sintéticas (a cada 2 min) do lançamento, determinísticas. */

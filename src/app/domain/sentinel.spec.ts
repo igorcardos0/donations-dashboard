@@ -1,5 +1,19 @@
-import type { SentinelAlert, SentinelSettings } from '@core/models';
-import { alertState, isSilenced, launchBadge, masterSwitchHint, milestoneStates, projectWatched, remainingLabel, scopeLabel, showsRecordsLink, signalLabel, sortAlerts } from './sentinel';
+import type { SentinelAlert, SentinelChannel, SentinelSettings, SentinelWatch, SentinelWatchKey } from '@core/models';
+import {
+  alertState,
+  campaignLine,
+  channelSummary,
+  closedReasonLabel,
+  newlyOff,
+  parseQuietValue,
+  projectWatchState,
+  quietLabel,
+  quietOptions,
+  quietValue,
+  recommendedChannels,
+  watchGroups,
+  watchPatch,
+  isSilenced, launchBadge, masterSwitchHint, milestoneStates, projectWatched, remainingLabel, scopeLabel, showsRecordsLink, signalLabel, sortAlerts } from './sentinel';
 
 const start = '2026-09-25T12:00:00.000Z';
 const t = (min: number) => new Date(start).getTime() + min * 60_000;
@@ -116,6 +130,13 @@ describe('Central de alertas', () => {
     expect(alertState(a({ severity: 'warning' }), NOW)).toEqual({ tone: 'warning', label: 'Atenção' });
   });
 
+  it('encerrado sem normalizar não se passa por resolvido', () => {
+    expect(alertState(a({ status: 'resolved', closedReason: 'no_campaign' }), NOW)).toEqual({ tone: 'muted', label: 'Encerrado' });
+    expect(closedReasonLabel('signal_off')).toBe('tipo de alerta desligado');
+    expect(closedReasonLabel(null)).toBeNull();
+    expect(closedReasonLabel('motivo_novo')).toBe('motivo_novo');
+  });
+
   it('reconhecido mantém o tom da gravidade (ainda é um problema aberto)', () => {
     expect(alertState(a({ acknowledgedAt: '2026-09-26T14:30:00.000Z' }), NOW).tone).toBe('critical');
     expect(alertState(a({ severity: 'warning', acknowledgedAt: '2026-09-26T14:30:00.000Z' }), NOW).tone).toBe('warning');
@@ -152,5 +173,78 @@ describe('Central de alertas', () => {
     expect(showsRecordsLink(a({ signal: 'pagamentos_parados' }))).toBe(true);
     expect(showsRecordsLink(a({ signal: 'pagina_fora' }))).toBe(false);
     expect(showsRecordsLink(a({ signal: 'api_erros', slug: '*' }))).toBe(false);
+  });
+});
+
+describe('O que vigiar', () => {
+  const catalog: SentinelWatch['catalog'] = [
+    { key: 'pagamentos_parados', recommended: 'telegram' },
+    { key: 'pagina_fora', recommended: 'telegram' },
+    { key: 'valor_fora', recommended: 'panel' },
+    { key: 'lancamento', recommended: 'panel' },
+  ];
+  const recommended = recommendedChannels(catalog);
+  const draft = (channels: Partial<Record<SentinelWatchKey, SentinelChannel>> = {}, over = {}) => ({
+    enabled: true,
+    onlyActiveCampaign: true,
+    channels: { ...recommended, ...channels },
+    ...over,
+  });
+
+  it('agrupa na ordem da tela e ignora item que o painel não conhece', () => {
+    const groups = watchGroups([...catalog, { key: 'sinal_novo' as SentinelWatchKey, recommended: 'panel' }]);
+    expect(groups.map((g) => g.label)).toEqual(['Pagamentos', 'Páginas e lançamentos']);
+    expect(groups[0].items.map((i) => i.key)).toEqual(['pagamentos_parados', 'valor_fora']);
+    expect(groups[1].items.map((i) => i.label)).toEqual(['Página fora do ar', 'Lançamentos']);
+  });
+
+  it('salvar manda só o que mudou; nada mudou = nada a salvar', () => {
+    expect(watchPatch(draft(), draft(), recommended)).toBeNull();
+    expect(watchPatch(draft(), draft({}, { onlyActiveCampaign: false }), recommended)).toEqual({ onlyActiveCampaign: false });
+    expect(watchPatch(draft(), draft({ valor_fora: 'off' }), recommended)).toEqual({ channels: { valor_fora: 'off' } });
+    expect(watchPatch(draft({ valor_fora: 'off' }), draft({ valor_fora: 'off', pagina_fora: 'panel' }, { enabled: false }), recommended)).toEqual({
+      enabled: false,
+      channels: { pagina_fora: 'panel' },
+    });
+  });
+
+  it('voltar tudo ao recomendado vai como channels: null', () => {
+    expect(watchPatch(draft({ valor_fora: 'off', pagina_fora: 'panel' }), draft(), recommended)).toEqual({ channels: null });
+  });
+
+  it('o que a mudança desliga (pede confirmação e encerra os abertos)', () => {
+    expect(newlyOff(draft({ valor_fora: 'off' }), draft({ valor_fora: 'off', pagina_fora: 'off', lancamento: 'telegram' }))).toEqual(['pagina_fora']);
+  });
+
+  it('resumo dos canais', () => {
+    expect(channelSummary(recommended)).toBe('2 no Telegram · 2 só no painel');
+    expect(channelSummary({ ...recommended, valor_fora: 'off' })).toBe('2 no Telegram · 1 só no painel · 1 desligado');
+  });
+
+  it('situação do projeto: chave mestra, projeto, campanha', () => {
+    const on = { enabled: true, onlyActiveCampaign: true, campaign: { active: true, checkouts: 40, checkedAt: '' } };
+    expect(projectWatchState(on, true)).toEqual({ label: 'Vigiando', tone: 'good' });
+    expect(projectWatchState(on, false).label).toBe('Sentinela desligada');
+    expect(projectWatchState({ ...on, enabled: false }, true).label).toBe('Fora da vigilância');
+    const idle = { ...on, campaign: { active: false, checkouts: 1, checkedAt: '' } };
+    expect(projectWatchState(idle, true)).toEqual({ label: 'Pausado: sem campanha no ar', tone: 'warning' });
+    expect(projectWatchState({ ...idle, onlyActiveCampaign: false }, true).label).toBe('Vigiando');
+  });
+
+  it('linha da campanha', () => {
+    const rule = { hours: 3, minCheckouts: 3 };
+    expect(campaignLine({ active: true, checkouts: 48, checkedAt: '' }, rule)).toBe('Campanha no ar: 48 checkouts de campanha nas últimas 3 h.');
+    expect(campaignLine({ active: false, checkouts: 1, checkedAt: '' }, rule)).toBe('Sem campanha no ar: 1 checkout de campanha nas últimas 3 h (mínimo 3).');
+    expect(campaignLine(null, rule)).toBe('Não deu para medir a campanha agora.');
+  });
+
+  it('horário silencioso: valor, rótulo e opção gravada fora dos padrões', () => {
+    expect(quietValue(null)).toBe('');
+    expect(parseQuietValue('23:00-07:00')).toEqual({ from: '23:00', to: '07:00' });
+    expect(parseQuietValue('')).toBeNull();
+    expect(quietLabel({ from: '00:00', to: '07:00' })).toBe('Da meia-noite às 7h');
+    expect(quietLabel({ from: '23:30', to: '06:00' })).toBe('Das 23h30 às 6h');
+    expect(quietOptions({ from: '23:00', to: '07:00' }).some((o) => o.value === '23:00-07:00')).toBe(true);
+    expect(quietOptions({ from: '21:00', to: '08:00' }).at(-1)).toEqual({ value: '21:00-08:00', label: 'Das 21h às 8h' });
   });
 });

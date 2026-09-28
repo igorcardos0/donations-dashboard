@@ -128,7 +128,9 @@ Os serviços ficam em `src/app/core/api-services/*.api.ts` e os tipos em `src/ap
 | `SentinelApi.alerts` | GET | `/sentinel/alerts?slug=&status=open\|resolved\|all&launchId=&limit=` | `alertas.view` | idem. Datas em ISO de **instante real** (usar `formatInstantSp`) |
 | `SentinelApi.ack/silence` | POST | `/sentinel/alerts/:id/ack`, `/sentinel/alerts/:id/silence` `{hours: 1\|6\|24}` | `alertas.edit` | idem |
 | `SentinelApi.launches/launch` | GET | `/sentinel/launches?slug=&status=`, `/sentinel/launches/:id` (com as últimas 30 checagens e os alertas da página) | `alertas.view` | idem |
-| `SentinelApi.startLaunch/closeLaunch` | POST | `/sentinel/launches` `{slug, url}`, `/sentinel/launches/:id/close` | `alertas.edit` | idem. URL precisa ser https de um domínio já visto nos checkouts do projeto (400 `INVALID_URL` / `UNKNOWN_DOMAIN`) |
+| `SentinelApi.startLaunch/closeLaunch` | POST | `/sentinel/launches` `{slug, url}`, `/sentinel/launches/:id/close` | `alertas.edit` | idem. URL precisa ser https de um domínio já visto nos checkouts do projeto (400 `INVALID_URL` / `UNKNOWN_DOMAIN`). Encerrar a observação encerra também os alertas abertos da página (`closedReason: launch_closed`) |
+| `SentinelApi.settings` | GET | `/sentinel/settings` | `alertas.view` | Interruptor + **`watch`** ("O que vigiar": catálogo com o recomendado, regra de campanha, horário silencioso, canal da API só para admin e, por projeto ativo, `enabled`, `onlyActiveCampaign`, `channels`, `campaign`). `watch` ausente = backend sem a branch `fix/sentinela-ruido` (a tela só liga/desliga) |
+| `SentinelApi.updateProject/updateGlobal` | PUT | `/sentinel/settings/:slug` `{enabled?, onlyActiveCampaign?, channels?}` · `/sentinel/settings/*` `{enabled?, quietHours?, apiErrors?}` | `alertas.edit` (+ escopo; `*` só admin) | Só os campos enviados mudam; `channels: null` volta ao recomendado. Desligar projeto ou tipo encerra os abertos disso. Responde como o GET |
 | `IntegrationsApi` (tokens) | GET/POST/PATCH/DELETE | `/utmify-tokens[/:id]` | `tokens.*` (a listagem **não** aceita `abrigos.view`) | igual (cascata incompleta, doc 07) |
 | `IntegrationsApi` (pixels) | GET/POST/PATCH/DELETE | `/fb-pixel-routes`, `/batch`, `/:id/conditions` (`pixels.create`), `/:id/token` (`pixels.edit`) | `pixels.*`, com escopo de projeto | igual — **bug do PATCH no doc 07** |
 | `UsersApi` | GET/POST/PATCH/DELETE/PUT | `/users[...]`, `/users/permissions-catalog` | `usuarios.*`; permissões e projetos só admin; catálogo para qualquer logado | igual |
@@ -214,7 +216,7 @@ Os testes do mock (`src/mocks/engine/*.spec.ts`) cobrem a semântica de filtros,
 
 Backend na branch `feat/sentinela` (módulo `src/sentinel`, migrations `20260926120000_add_sentinel` e `20260926180000_add_sentinel_settings`, as duas só `CREATE TABLE`). Plano completo em `docs/futuro/03`.
 
-**Interruptor no painel.** Quem liga e desliga a Sentinela no dia a dia é o painel, em Análise → Lançamentos: uma **chave mestra** (só admin) e um interruptor **por projeto** (`alertas.edit` + escopo). O estado fica na tabela `sentinel_settings`, e o backend relê a cada 30 s, no boot e logo depois de cada gravação.
+**Interruptor e "O que vigiar" no painel.** Quem liga, desliga e escolhe o que a Sentinela vigia é o painel, em **Alertas → O que vigiar**: uma **chave mestra** (só admin, com horário silencioso do Telegram e o canal dos erros da API) e, **por projeto** (`alertas.edit` + escopo), vigiar ou não, "só com campanha no ar" e o canal de cada tipo de alerta (Desligado / Painel / Telegram). O estado fica na tabela `sentinel_settings` (coluna `config`, migration `20260928120000_add_sentinel_watch`, só `ADD COLUMN`), e o backend relê a cada 30 s, no boot e logo depois de cada gravação.
 
 | `SENTINEL_ENABLED` no `.env` | O que vale |
 |---|---|
@@ -222,18 +224,23 @@ Backend na branch `feat/sentinela` (módulo `src/sentinel`, migrations `20260926
 | `1` | Padrão ligado enquanto ninguém mexeu no painel; depois o painel manda. |
 | `0` | **Trancada desligada.** O painel não liga (`409 SENTINEL_LOCKED_OFF`) e a tela explica que é preciso liberar no `.env`. É o kill switch do servidor, fora do alcance de uma conta do painel invadida. |
 
-Projeto **sem linha** na tabela entra vigiado quando a chave mestra está ligada — um projeto novo não passa a ser ignorado em silêncio. Projeto desligado sai da varredura de 5 min e tem os lançamentos parados; os alertas já abertos ficam como estão (ninguém "resolve" um problema só porque pararam de olhar).
+Projeto **sem linha** na tabela entra vigiado, com o recomendado, quando a chave mestra está ligada — um projeto novo não passa a ser ignorado em silêncio. O recomendado (`src/sentinel/watch.ts`): Telegram para pagamento parado, meio de pagamento parado, conversão caiu, webhook com erro, envio Utmify/Meta falhando e página fora; só no painel para o resto e para os lançamentos; "só com campanha no ar" ligado.
+
+- **Projeto desligado** sai da varredura de 5 min, tem os lançamentos parados e cala também o `ic-alerts` antigo; os alertas abertos dele são **encerrados** (`closedReason: project_off`, mostrado como "Encerrado", não "Resolvido").
+- **Tipo desligado** não é consultado; os abertos dele são encerrados (`signal_off`). **Painel**: o alerta abre e fecha na Central, sem mensagem — e sem o "✅ normalizou" de algo que nunca foi avisado.
+- **Sem campanha no ar** (menos de 3 checkouts com `utm_campaign` nas últimas 3 h, `rules.campanha`): a varredura pula o projeto e encerra os abertos da varredura (`no_campaign`). Lançamentos continuam.
+- **Horário silencioso**: só crítico vai para o Telegram; o resto fica no painel.
 
 - **Desligada por padrão.** Depois do deploy nada muda até ligar (no painel ou no `.env`):
-  - `SENTINEL_ENABLED=1`: padrão ligado para a varredura (5 min) e o modo lançamento (1 min). Com a Sentinela ligada, o `ic-alerts` antigo fica calado (a Sentinela cobre o mesmo sinal).
+  - `SENTINEL_ENABLED=1`: padrão ligado para a varredura (5 min) e o modo lançamento (1 min). Com a Sentinela ligada, o `ic-alerts` antigo fica calado (a Sentinela cobre o mesmo sinal). Ele também fica calado em projeto tirado da vigilância ou com "Conversão caiu" fora do Telegram.
   - `SENTINEL_DRY_RUN=1`: **ensaio** — roda tudo e só escreve no log (`pm2 logs track-lusa-nest | grep ensaio`) o que acharia, sem gravar alerta nem mandar mensagem. Recomendado nas primeiras horas.
-  - `SENTINEL_LAUNCH_AUTO=0`: não abrir observação sozinha para página nova (padrão: abre).
+  - `SENTINEL_LAUNCH_AUTO=0`: não abrir observação sozinha para página nova em nenhum projeto (padrão: abre onde "Lançamentos" não está desligado). Checkout vindo de localhost, IP ou http nunca abre observação.
   - `SENTINEL_WATCH_URLS="slug|https://…,slug|https://…"`: páginas vigiadas sempre pelo monitor sintético.
-  - `PANEL_URL=https://…`: link do painel nas mensagens.
+  - `PANEL_URL=https://…`: link do painel nas mensagens (`/alertas?projeto=` e `/alertas/lancamentos?projeto=&id=`).
   - Avisos saem pelo Telegram já configurado (`TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID`).
-- **No painel:** **Central de alertas** (`/alertas`) e aba **Análise → Lançamentos** (`alertas.view`; editar com `alertas.edit`), atrás de `features.sentinel` no `config.json` — ligar depois do deploy do backend.
+- **No painel:** **Alertas** (`/alertas`, com as abas Alertas, Lançamentos e O que vigiar; `alertas.view`, editar com `alertas.edit`), atrás de `features.sentinel` no `config.json` — ligar depois do deploy do backend.
 - **A Central não precisa de nada novo:** usa `GET /sentinel/status` (farol, a cada 60 s), `GET /sentinel/alerts?slug=&status=&limit=`, `POST /sentinel/alerts/:id/ack` e `POST /sentinel/alerts/:id/silence`. O filtro por tipo de problema é feito no navegador — a rota não recebe `signal`.
-- **Rotas do interruptor:** `GET /sentinel/settings` (`alertas.view`; devolve a chave mestra, os projetos com escolha gravada, `lockedOff` e `canEditGlobal`) e `PUT /sentinel/settings/:slug` (`alertas.edit`; `*` é a chave mestra e exige admin, um slug exige escopo). Corpo: `{ "enabled": true }`.
+- **Rotas do interruptor e do O que vigiar:** `GET /sentinel/settings` (`alertas.view`; devolve a chave mestra, os projetos com escolha gravada, `lockedOff`, `canEditGlobal` e `watch`) e `PUT /sentinel/settings/:slug` (`alertas.edit`; `*` é a chave mestra e exige admin, um slug exige escopo). Corpo parcial: projeto `{ "enabled"?, "onlyActiveCampaign"?, "channels"?: { "valor_fora": "off", … } | null }`; chave mestra `{ "enabled"?, "quietHours"?: { "from": "23:00", "to": "07:00" } | null, "apiErrors"?: "off"|"panel"|"telegram" }`. Campo desconhecido = 400 `VALIDATION`.
 
 ### Regras e calibragem da Sentinela
 

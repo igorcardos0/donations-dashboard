@@ -8,7 +8,13 @@ import { firstValueFrom } from 'rxjs';
 import type { SentinelLaunch } from '@core/models';
 import { SentinelApi } from '@core/api-services/sentinel.api';
 import { toApiError } from '@core/api/api-error';
-import { FORM_UI } from '@shared/ui/form';
+import { FORM_UI, SELECT_CLASS } from '@shared/ui/form';
+
+export interface LaunchDialogContext {
+  /** Projeto já escolhido no filtro; null = a pessoa escolhe no diálogo. */
+  slug: string | null;
+  projects: { slug: string; name: string }[];
+}
 
 /** "Monitorar lançamento": põe uma página em observação por 24 h. Fecha com o lançamento criado. */
 @Component({
@@ -24,6 +30,16 @@ import { FORM_UI } from '@shared/ui/form';
       </p>
     </div>
     <form class="flex flex-col gap-4" novalidate (submit)="save($event)">
+      @if (!ctx.slug) {
+        <app-field label="Projeto">
+          <select id="ld-projeto" [class]="selectClass" [formField]="form.slug">
+            <option value="">Escolha o projeto</option>
+            @for (p of ctx.projects; track p.slug) {
+              <option [value]="p.slug">{{ p.name }}</option>
+            }
+          </select>
+        </app-field>
+      }
       <app-field label="Endereço da página" hint="https, de um domínio que já recebe doações neste projeto. A query string é ignorada.">
         <input hlmInput id="ld-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://doe.site.org/campanha" [formField]="form.url" />
       </app-field>
@@ -44,13 +60,15 @@ import { FORM_UI } from '@shared/ui/form';
 })
 export class LaunchDialog {
   protected readonly ref = inject<BrnDialogRef<SentinelLaunch | undefined>>(BrnDialogRef);
-  private readonly ctx = injectBrnDialogContext<{ slug: string }>();
+  protected readonly ctx = injectBrnDialogContext<LaunchDialogContext>();
   private readonly api = inject(SentinelApi);
+  protected readonly selectClass = SELECT_CLASS;
   protected readonly saving = signal(false);
   protected readonly serverError = signal<string | null>(null);
 
-  private readonly model = signal({ url: '' });
+  private readonly model = signal({ slug: this.ctx.slug ?? '', url: '' });
   protected readonly form = form(this.model, (p) => {
+    required(p.slug, { message: 'Escolha o projeto da página.' });
     required(p.url, { message: 'Informe o endereço da página.' });
     validate(p.url, ({ value }) => {
       const v = value().trim();
@@ -73,7 +91,7 @@ export class LaunchDialog {
     this.saving.set(true);
     this.serverError.set(null);
     try {
-      this.ref.close(await firstValueFrom(this.api.startLaunch(this.ctx.slug, this.model().url.trim())));
+      this.ref.close(await firstValueFrom(this.api.startLaunch(this.model().slug, this.model().url.trim())));
     } catch (err) {
       this.serverError.set(toApiError(err).message);
     } finally {

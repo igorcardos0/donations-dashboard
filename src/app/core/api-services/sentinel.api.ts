@@ -1,6 +1,14 @@
 import { Service, inject } from '@angular/core';
 import { type Observable, map } from 'rxjs';
-import type { SentinelAlert, SentinelLaunch, SentinelLaunchDetail, SentinelSettingsResponse, SentinelStatus } from '@core/models';
+import type {
+  SentinelAlert,
+  SentinelGlobalPatch,
+  SentinelLaunch,
+  SentinelLaunchDetail,
+  SentinelProjectPatch,
+  SentinelSettingsResponse,
+  SentinelStatus,
+} from '@core/models';
 import { ApiClient } from '../api/api-client';
 
 /** /sentinel/* — vigia de pagamentos e modo lançamento (alertas.view / alertas.edit). */
@@ -12,14 +20,19 @@ export class SentinelApi {
     return this.api.get<SentinelStatus>('/sentinel/status');
   }
 
-  /** Interruptor: chave mestra + os projetos com escolha gravada. */
+  /** Interruptor (chave mestra + projetos com escolha gravada) e o "O que vigiar" de cada projeto. */
   settings(): Observable<SentinelSettingsResponse> {
     return this.api.get<SentinelSettingsResponse>('/sentinel/settings');
   }
 
-  /** Liga/desliga a Sentinela. `'*'` é a chave mestra (só admin). */
-  setEnabled(slug: string, enabled: boolean): Observable<SentinelSettingsResponse> {
-    return this.api.put<SentinelSettingsResponse>(`/sentinel/settings/${encodeURIComponent(slug)}`, { enabled });
+  /** Muda o que se vigia num projeto: só os campos enviados. */
+  updateProject(slug: string, patch: SentinelProjectPatch): Observable<SentinelSettingsResponse> {
+    return this.api.put<SentinelSettingsResponse>(`/sentinel/settings/${encodeURIComponent(slug)}`, patch);
+  }
+
+  /** Chave mestra, horário silencioso e canal dos erros da API (só admin). */
+  updateGlobal(patch: SentinelGlobalPatch): Observable<SentinelSettingsResponse> {
+    return this.api.put<SentinelSettingsResponse>('/sentinel/settings/*', patch);
   }
 
   alerts(q: { slug?: string; status?: 'open' | 'resolved' | 'all'; launchId?: number; limit?: number }): Observable<SentinelAlert[]> {

@@ -31,7 +31,7 @@ export function projectNav(modules: ProjectModules): NavItem[] {
   return [
     { label: 'Visão geral', icon: 'lucideLayoutDashboard', path: 'visao-geral', anyOf: ['registros.view'] },
     donations,
-    { label: 'Análise', icon: 'lucideChartLine', path: 'analise', anyOf: ['metricas.view', 'clarity.view', 'alertas.view'] },
+    { label: 'Análise', icon: 'lucideChartLine', path: 'analise', anyOf: ['metricas.view', 'clarity.view'] },
     { label: 'Configurações', icon: 'lucideSettings', path: 'configuracoes', anyOf: ['abrigos.view'] },
   ];
 }

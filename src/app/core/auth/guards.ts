@@ -27,8 +27,17 @@ export const guestGuard: CanActivateFn = () => {
 export const analysisLandingGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
   const slug = route.pathFromRoot.map((r) => r.paramMap.get('slug')).find(Boolean) ?? '';
   const session = inject(SessionService);
-  const tab = session.can('metricas.view') ? 'conversao' : session.can('clarity.view') ? 'comportamento' : 'lancamentos';
+  const tab = session.can('metricas.view') ? 'conversao' : 'comportamento';
   return inject(Router).createUrlTree(['/p', slug, 'analise', tab], { queryParams: route.queryParams, fragment: route.fragment ?? undefined });
+};
+
+/**
+ * Lançamentos saiu de Análise e foi para Alertas. Os avisos antigos do Telegram
+ * apontam para /p/:slug/analise/lancamentos?id=: continuam abrindo o lançamento.
+ */
+export const launchesMovedGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
+  const slug = route.pathFromRoot.map((r) => r.paramMap.get('slug')).find(Boolean) ?? null;
+  return inject(Router).createUrlTree(['/alertas', 'lancamentos'], { queryParams: { ...route.queryParams, projeto: slug } });
 };
 
 /** data: { anyOf: ['pixels.view', ...] } */

@@ -203,8 +203,9 @@ function load(): Persisted {
           ...base,
           ...parsed,
           settings: { ...DEFAULT_SETTINGS, ...parsed.settings },
-          // O interruptor (`sentinel.settings`) é novo: estado gravado antes dele não tem a chave.
-          sentinel: { ...base.sentinel, ...parsed.sentinel },
+          // O interruptor (`sentinel.settings`) e o "O que vigiar" (`watch`, `globalWatch`) são novos:
+          // estado gravado antes deles não tem as chaves.
+          sentinel: { ...base.sentinel, ...parsed.sentinel, settings: { ...base.sentinel.settings, ...parsed.sentinel?.settings } },
         };
       }
     }

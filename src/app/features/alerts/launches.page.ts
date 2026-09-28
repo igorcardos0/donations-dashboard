@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePlus, lucideRadar, lucideRefreshCw } from '@ng-icons/lucide';
 import { toast } from '@spartan-ng/brain/sonner';
@@ -11,31 +12,32 @@ import { SentinelApi } from '@core/api-services/sentinel.api';
 import { type ApiError, toApiError } from '@core/api/api-error';
 import { SessionService } from '@core/auth/session.service';
 import { RUNTIME_CONFIG } from '@core/config/runtime-config';
-import { ProjectContext } from '@core/project/project-context';
+import { ProjectsStore } from '@core/project/projects.store';
 import { SentinelStore } from '@core/sentinel/sentinel.store';
 import { ConfirmService } from '@shared/ui/confirm-dialog';
+import { SELECT_INLINE_CLASS } from '@shared/ui/form';
 import { PageHeader } from '@shared/ui/page-header';
 import { EmptyState, ErrorState } from '@shared/ui/states';
 import { LaunchCard } from './launch-card';
-import { LaunchDialog } from './launch-dialog';
-import { SentinelSwitch } from './sentinel-switch';
+import { LaunchDialog, type LaunchDialogContext } from './launch-dialog';
 
 /** Com lançamento em observação, relê a cada minuto (o servidor anda a cada 1 min). */
 const REFRESH_MS = 60_000;
 
 /**
  * Modo lançamento (docs/futuro/03 §2): páginas novas em observação por 24 h,
- * com o monitor da página e os pareceres de 15 min, 1 h, 6 h e 24 h.
+ * com o monitor da página e os pareceres de 15 min, 1 h, 6 h e 24 h. Fica em
+ * Alertas, com filtro de projeto (?projeto=) como a Central.
  */
 @Component({
   selector: 'app-launches-page',
-  imports: [HlmButton, HlmSkeleton, NgIcon, PageHeader, EmptyState, ErrorState, LaunchCard, SentinelSwitch],
+  imports: [HlmButton, HlmSkeleton, NgIcon, RouterLink, PageHeader, EmptyState, ErrorState, LaunchCard],
   providers: [provideIcons({ lucidePlus, lucideRefreshCw, lucideRadar })],
   host: { class: 'flex flex-col gap-5' },
   template: `
     <app-page-header
       title="Lançamentos em observação"
-      description="Toda página nova fica 24 h em observação: o painel confere se ela está no ar a cada 2 minutos, compara as doações com as primeiras 24 h das páginas irmãs e dá um parecer em 15 min, 1 h, 6 h e 24 h. Os avisos também saem no Telegram."
+      description="Página nova fica 24 h em observação: o painel confere se ela está no ar a cada 2 minutos, compara as doações com as primeiras 24 h das páginas irmãs e dá um parecer em 15 min, 1 h, 6 h e 24 h. Se ela entra sozinha e se os pareceres vão para o Telegram se escolhe em O que vigiar."
     >
       @if (supported) {
         <button hlmBtn variant="outline" type="button" [disabled]="loading()" (click)="load()">
@@ -56,14 +58,22 @@ const REFRESH_MS = 60_000;
         />
       </div>
     } @else {
-      @if (ctx.slug(); as slug) {
-        <app-sentinel-switch [slug]="slug" [projectName]="projectName()" />
-      }
       @if (store.off()) {
         <p class="bg-muted/60 rounded-lg px-3 py-2 text-sm" role="note">
-          A Sentinela está <strong>desligada</strong>: nada está sendo vigiado agora. Lançamentos pedidos aqui só começam quando ela for ligada.
+          A Sentinela está <strong>desligada</strong>: nada está sendo vigiado agora. Lançamentos pedidos aqui só começam quando ela for ligada em
+          <a class="underline" routerLink="/alertas/vigiar">O que vigiar</a>.
         </p>
       }
+      <div class="flex flex-col gap-1.5 text-sm">
+        <label for="ln-projeto" class="text-muted-foreground text-xs">Projeto</label>
+        <!-- [selected] em cada opção: o [value] no <select> chega antes das opções do @for. -->
+        <select id="ln-projeto" [class]="selectInline" (change)="setProject($any($event.target).value)">
+          <option value="" [selected]="!slug()">Todos os projetos</option>
+          @for (p of projects.sorted(); track p.slug) {
+            <option [value]="p.slug" [selected]="p.slug === slug()">{{ p.name }}</option>
+          }
+        </select>
+      </div>
       @if (error() && launches()) {
         <app-error-state [compact]="true" [error]="error()" (retry)="load()" />
       }
@@ -88,7 +98,15 @@ const REFRESH_MS = 60_000;
         <section class="flex flex-col gap-4" aria-labelledby="ln-watching">
           <h2 id="ln-watching" class="text-base font-semibold">Em observação ({{ watching().length }})</h2>
           @for (l of watching(); track l.id) {
-            <app-launch-card [launch]="l" [alerts]="alertsFor(l.id)" [now]="now()" [canEdit]="canEdit()" [highlighted]="l.id === selectedId()" (closeWatch)="close($event)" />
+            <app-launch-card
+              [launch]="l"
+              [alerts]="alertsFor(l.id)"
+              [now]="now()"
+              [canEdit]="canEdit()"
+              [projectName]="slug() ? null : projectName(l.slug)"
+              [highlighted]="l.id === selectedId()"
+              (closeWatch)="close($event)"
+            />
           } @empty {
             <p class="text-muted-foreground text-sm">Nenhuma página em observação agora.</p>
           }
@@ -97,7 +115,7 @@ const REFRESH_MS = 60_000;
           <section class="flex flex-col gap-4" aria-labelledby="ln-done">
             <h2 id="ln-done" class="text-base font-semibold">Encerrados</h2>
             @for (l of finished(); track l.id) {
-              <app-launch-card [launch]="l" [alerts]="alertsFor(l.id)" [now]="now()" [highlighted]="l.id === selectedId()" />
+              <app-launch-card [launch]="l" [alerts]="alertsFor(l.id)" [now]="now()" [projectName]="slug() ? null : projectName(l.slug)" [highlighted]="l.id === selectedId()" />
             }
           </section>
         }
@@ -108,14 +126,18 @@ const REFRESH_MS = 60_000;
 export class LaunchesPage {
   /** ?id= (link do aviso no Telegram): destaca e rola até o lançamento. */
   readonly id = input<string>();
+  /** ?projeto= (filtro; vazio = todos os projetos). */
+  readonly projeto = input<string>();
 
   private readonly api = inject(SentinelApi);
-  protected readonly ctx = inject(ProjectContext);
+  private readonly router = inject(Router);
+  protected readonly projects = inject(ProjectsStore);
   protected readonly store = inject(SentinelStore);
   private readonly session = inject(SessionService);
   private readonly dialog = inject(HlmDialogService);
   private readonly confirm = inject(ConfirmService);
   protected readonly supported = inject(RUNTIME_CONFIG).features.sentinel;
+  protected readonly selectInline = SELECT_INLINE_CLASS;
 
   protected readonly launches = signal<SentinelLaunch[] | null>(null);
   private readonly alerts = signal<SentinelAlert[]>([]);
@@ -124,7 +146,7 @@ export class LaunchesPage {
   protected readonly now = signal(Date.now());
 
   protected readonly canEdit = computed(() => this.session.can('alertas.edit'));
-  protected readonly projectName = computed(() => this.ctx.project()?.name ?? 'este projeto');
+  protected readonly slug = computed(() => this.projeto() || null);
   protected readonly selectedId = computed(() => Number(this.id()) || null);
   protected readonly watching = computed(() => (this.launches() ?? []).filter((l) => l.status === 'watching'));
   protected readonly finished = computed(() => (this.launches() ?? []).filter((l) => l.status !== 'watching'));
@@ -132,8 +154,8 @@ export class LaunchesPage {
 
   constructor() {
     effect(() => {
-      const slug = this.ctx.slug();
-      if (slug && this.supported) untracked(() => void this.load());
+      this.slug();
+      if (this.supported) untracked(() => void this.load());
     });
     if (this.supported) {
       const timer = setInterval(() => {
@@ -156,9 +178,16 @@ export class LaunchesPage {
     return this.alerts().filter((a) => a.launchId === launchId);
   }
 
+  protected setProject(slug: string): void {
+    void this.router.navigate([], { queryParams: { projeto: slug || null, id: null }, queryParamsHandling: 'merge' });
+  }
+
+  protected projectName(slug: string): string {
+    return this.projects.items().find((p) => p.slug === slug)?.name ?? slug;
+  }
+
   protected async load(): Promise<void> {
-    const slug = this.ctx.slug();
-    if (!slug) return;
+    const slug = this.slug() ?? undefined;
     const id = ++this.seq;
     this.loading.set(true);
     this.error.set(null);
@@ -167,7 +196,7 @@ export class LaunchesPage {
         firstValueFrom(this.api.launches({ slug, status: 'all' })),
         firstValueFrom(this.api.alerts({ slug, status: 'all', limit: 200 })),
       ]);
-      if (id !== this.seq || this.ctx.slug() !== slug) return;
+      if (id !== this.seq) return;
       this.launches.set(launches);
       this.alerts.set(alerts.filter((a) => a.launchId !== null));
       this.now.set(Date.now());
@@ -179,9 +208,11 @@ export class LaunchesPage {
   }
 
   protected async startLaunch(): Promise<void> {
-    const slug = this.ctx.slug();
-    if (!slug) return;
-    const ref = this.dialog.open<SentinelLaunch | undefined, { slug: string }>(LaunchDialog, { context: { slug }, contentClass: 'sm:max-w-lg' });
+    const projects = this.projects.sorted().filter((p) => p.isActive).map((p) => ({ slug: p.slug, name: p.name }));
+    const ref = this.dialog.open<SentinelLaunch | undefined, LaunchDialogContext>(LaunchDialog, {
+      context: { slug: this.slug(), projects },
+      contentClass: 'sm:max-w-lg',
+    });
     const created = await firstValueFrom(ref.closed$);
     if (!created) return;
     toast.success('Página em observação por 24 h', { description: created.url });

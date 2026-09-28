@@ -1,7 +1,7 @@
-import type { SentinelLaunch } from '@core/models';
+import type { SentinelChannel, SentinelLaunch, SentinelQuietHours, SentinelWatchKey } from '@core/models';
 import { now } from '../db/clock';
 import { db } from '../db/db';
-import { advanceMockLaunch, mockChecks } from '../engine/sentinel';
+import { MOCK_CAMPAIGN_RULE, MOCK_WATCH_DEFAULTS, advanceMockLaunch, mockCampaignCheckouts, mockChecks } from '../engine/sentinel';
 import { PROFILES } from '../generator/profiles';
 import { canSeeFunnel, fail, failIssues, ok, route, visibleFunnels } from '../http';
 import type { MockUser } from '../seed/users';
@@ -32,9 +32,18 @@ function watchedFor(slug: string): boolean {
   return masterOn() && (db.state.sentinel.settings.projects[slug] ?? true);
 }
 
+const CHANNELS: readonly SentinelChannel[] = ['off', 'panel', 'telegram'];
+const WATCH_KEYS = Object.keys(MOCK_WATCH_DEFAULTS) as SentinelWatchKey[];
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function channelsFor(slug: string): Record<SentinelWatchKey, SentinelChannel> {
+  return { ...MOCK_WATCH_DEFAULTS, ...(db.state.sentinel.settings.watch[slug]?.channels ?? {}) };
+}
+
 function settingsDto(user: MockUser) {
   const s = db.state.sentinel.settings;
   const allowed = allowedSlugs(user);
+  const checkedAt = new Date(now()).toISOString();
   return {
     settings: {
       lockedOff: false,
@@ -44,8 +53,43 @@ function settingsDto(user: MockUser) {
         .map(([slug, enabled]) => ({ slug, enabled, updatedBy: s.updatedBy, updatedAt: s.updatedAt })),
     },
     canEditGlobal: user.isAdmin,
+    watch: {
+      catalog: WATCH_KEYS.map((key) => ({ key, recommended: MOCK_WATCH_DEFAULTS[key] })),
+      campaignRule: MOCK_CAMPAIGN_RULE,
+      global: { quietHours: s.globalWatch.quietHours ?? null, apiErrors: user.isAdmin ? (s.globalWatch.apiErrors ?? 'telegram') : null },
+      projects: visibleFunnels(user)
+        .filter((f) => f.isActive)
+        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+        .map((f) => {
+          const checkouts = mockCampaignCheckouts(f.slug);
+          const touched = f.slug in s.projects || f.slug in s.watch;
+          return {
+            slug: f.slug,
+            name: f.name,
+            enabled: s.projects[f.slug] ?? true,
+            onlyActiveCampaign: s.watch[f.slug]?.onlyActiveCampaign ?? true,
+            channels: channelsFor(f.slug),
+            campaign: { active: checkouts >= MOCK_CAMPAIGN_RULE.minCheckouts, checkouts, checkedAt },
+            updatedBy: touched ? s.updatedBy : null,
+            updatedAt: touched ? s.updatedAt : null,
+          };
+        }),
+    },
   };
 }
+
+/** Mesmo que closeUnwatched do backend: encerra sem mensagem, com o motivo. */
+function closeUnwatched(slug: string, reason: 'signal_off' | 'project_off', signals?: string[]): void {
+  const at = new Date(now()).toISOString();
+  for (const a of db.state.sentinel.alerts) {
+    if (a.slug !== slug || a.status !== 'open' || (signals && !signals.includes(a.signal))) continue;
+    a.status = 'resolved';
+    a.resolvedAt = at;
+    a.closedReason = reason;
+  }
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 function withLastCheck(l: SentinelLaunch): SentinelLaunch {
   advanceMockLaunch(l, now());
@@ -74,18 +118,48 @@ export const sentinelHandlers = () => [
 
   route('get', '/sentinel/settings', { perm: 'alertas.view' }, ({ user }) => ok(settingsDto(user))),
 
+  // Mesmas regras do PUT do backend: só os campos enviados mudam; `*` é a chave mestra (só admin).
   route('put', '/sentinel/settings/:slug', { perm: 'alertas.edit' }, ({ user, params, body }) => {
-    const enabled = (body as { enabled?: unknown } | null)?.enabled;
-    if (typeof enabled !== 'boolean') return failIssues('Informe se a Sentinela fica ligada.', ['enabled']);
+    const b = isObject(body) ? body : {};
     const slug = String(params['slug']);
     const s = db.state.sentinel.settings;
+    if (!Object.keys(b).length) return failIssues('Nada para mudar.');
+    if (b['enabled'] !== undefined && typeof b['enabled'] !== 'boolean') return failIssues('Informe se a Sentinela fica ligada.', ['enabled']);
     if (slug === '*') {
-      if (!user.isAdmin) return fail(403, 'Só um administrador liga ou desliga a Sentinela inteira.', 'FORBIDDEN');
-      s.global = enabled;
+      const extra = Object.keys(b).find((k) => !['enabled', 'quietHours', 'apiErrors'].includes(k));
+      if (extra) return failIssues('Campo não reconhecido.', [extra]);
+      const q = b['quietHours'];
+      if (q !== undefined && q !== null && !(isObject(q) && HHMM.test(String(q['from'])) && HHMM.test(String(q['to'])) && q['from'] !== q['to'])) {
+        return failIssues('Use HH:MM (ex.: 23:00).', ['quietHours']);
+      }
+      if (b['apiErrors'] !== undefined && !CHANNELS.includes(b['apiErrors'] as SentinelChannel)) return failIssues('Canal inválido.', ['apiErrors']);
+      if (!user.isAdmin) return fail(403, 'Só um administrador muda a Sentinela inteira.', 'FORBIDDEN');
+      if (typeof b['enabled'] === 'boolean') s.global = b['enabled'];
+      if (q !== undefined) s.globalWatch.quietHours = q as SentinelQuietHours | null;
+      if (b['apiErrors'] !== undefined) s.globalWatch.apiErrors = b['apiErrors'] as SentinelChannel;
     } else {
+      const extra = Object.keys(b).find((k) => !['enabled', 'onlyActiveCampaign', 'channels'].includes(k));
+      if (extra) return failIssues('Campo não reconhecido.', [extra]);
+      if (b['onlyActiveCampaign'] !== undefined && typeof b['onlyActiveCampaign'] !== 'boolean') return failIssues('Valor inválido.', ['onlyActiveCampaign']);
+      const channels = b['channels'];
+      if (channels !== undefined && channels !== null) {
+        if (!isObject(channels)) return failIssues('Canais inválidos.', ['channels']);
+        const bad = Object.entries(channels).find(([k, v]) => !WATCH_KEYS.includes(k as SentinelWatchKey) || !CHANNELS.includes(v as SentinelChannel));
+        if (bad) return failIssues('Canal inválido.', ['channels', bad[0]]);
+      }
       const funnel = db.state.funnels.find((f) => f.slug === slug);
       if (!funnel || !canSeeFunnel(user, funnel)) return fail(404, 'Projeto não encontrado.', 'FUNNEL_NOT_FOUND');
-      s.projects[slug] = enabled;
+      const wasOn = s.projects[slug] ?? true;
+      const before = channelsFor(slug);
+      const w = (s.watch[slug] ??= {});
+      if (typeof b['enabled'] === 'boolean') s.projects[slug] = b['enabled'];
+      if (typeof b['onlyActiveCampaign'] === 'boolean') w.onlyActiveCampaign = b['onlyActiveCampaign'];
+      if (channels === null) delete w.channels;
+      else if (channels) w.channels = { ...w.channels, ...(channels as Partial<Record<SentinelWatchKey, SentinelChannel>>) };
+      const after = channelsFor(slug);
+      const off = WATCH_KEYS.filter((k) => before[k] !== 'off' && after[k] === 'off');
+      if (wasOn && s.projects[slug] === false) closeUnwatched(slug, 'project_off');
+      else if (off.length) closeUnwatched(slug, 'signal_off', off);
     }
     s.updatedBy = user.email;
     s.updatedAt = new Date(now()).toISOString();

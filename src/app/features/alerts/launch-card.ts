@@ -36,6 +36,9 @@ const BADGE_TONES = {
           </a>
         </h3>
         <p class="text-muted-foreground mt-1 text-xs">
+          @if (projectName(); as name) {
+            <span class="text-foreground font-medium">{{ name }}</span> ·
+          }
           {{ l.source === 'auto' ? 'Detectado sozinho no primeiro checkout' : 'Pedido por ' + (l.createdBy ?? 'alguém da equipe') }} · início {{ at(l.startedAt) }}
           @if (l.reference; as r) {
             · referência {{ pct(r.paid / r.checkouts) }} ({{ r.source === 'irmas' ? 'primeiras 24 h das páginas irmãs' : 'projeto, últimos 7 dias' }})
@@ -152,6 +155,8 @@ export class LaunchCard {
   readonly now = input.required<number>();
   readonly canEdit = input(false);
   readonly highlighted = input(false);
+  /** Nome do projeto, quando a lista mistura projetos (sem filtro). */
+  readonly projectName = input<string | null>(null);
   readonly closeWatch = output<SentinelLaunch>();
 
   protected readonly steps = computed(() => milestoneStates(this.launch()));

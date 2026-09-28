@@ -1,9 +1,8 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SessionService } from '@core/auth/session.service';
-import { RUNTIME_CONFIG } from '@core/config/runtime-config';
 
-/** Análise: Conversão (banco) e Comportamento (Microsoft Clarity), cada uma com a sua permissão. */
+/** Análise: Conversão (banco) e Comportamento (Microsoft Clarity), cada uma com a sua permissão. Lançamentos fica em Alertas. */
 @Component({
   selector: 'app-analysis-shell',
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
@@ -11,7 +10,7 @@ import { RUNTIME_CONFIG } from '@core/config/runtime-config';
   template: `
     @if (tabs().length > 1) {
       <nav aria-label="Tipo de análise">
-        <!-- Três abas não cabem em 375px: a faixa rola na horizontal, a página não. -->
+        <!-- Se as abas não couberem em 375px, a faixa rola na horizontal, a página não. -->
         <ul class="-mx-1 flex gap-1 overflow-x-auto border-b px-1">
           @for (t of tabs(); track t.path) {
             <li class="shrink-0">
@@ -39,15 +38,12 @@ import { RUNTIME_CONFIG } from '@core/config/runtime-config';
 })
 export class AnalysisShell {
   private readonly session = inject(SessionService);
-  /** A aba Lançamentos só aparece quando o servidor já tem a Sentinela (config.json → features.sentinel). */
-  private readonly sentinel = inject(RUNTIME_CONFIG).features.sentinel;
 
   protected readonly tabs = computed(() =>
     [
-      { path: 'conversao', label: 'Conversão', short: null, perm: 'metricas.view', on: true },
-      // No celular, o rótulo curto deixa as três abas visíveis sem rolar.
-      { path: 'comportamento', label: 'Comportamento na página', short: 'Comportamento', perm: 'clarity.view', on: true },
-      { path: 'lancamentos', label: 'Lançamentos', short: null, perm: 'alertas.view', on: this.sentinel },
-    ].filter((t) => t.on && this.session.can(t.perm)),
+      { path: 'conversao', label: 'Conversão', short: null, perm: 'metricas.view' },
+      // No celular, o rótulo curto cabe sem rolar.
+      { path: 'comportamento', label: 'Comportamento na página', short: 'Comportamento', perm: 'clarity.view' },
+    ].filter((t) => this.session.can(t.perm)),
   );
 }

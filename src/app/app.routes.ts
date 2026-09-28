@@ -1,10 +1,10 @@
 import type { Routes } from '@angular/router';
-import { analysisLandingGuard, authGuard, guestGuard, landingGuard, permissionGuard, projectGuard, unsavedChangesGuard } from './core/auth/guards';
+import { analysisLandingGuard, authGuard, guestGuard, landingGuard, launchesMovedGuard, permissionGuard, projectGuard, unsavedChangesGuard } from './core/auth/guards';
 
 /** O backend exige registros.view em /records/* (não basta abrigos.view). */
 const RECORDS = ['registros.view'];
-/** Conversão (metricas.view) ou Comportamento/Clarity (clarity.view). */
-const ANALYSIS = ['metricas.view', 'clarity.view', 'alertas.view'];
+/** Conversão (metricas.view) ou Comportamento/Clarity (clarity.view). Lançamentos foi para Alertas. */
+const ANALYSIS = ['metricas.view', 'clarity.view'];
 
 export const routes: Routes = [
   {
@@ -52,6 +52,8 @@ export const routes: Routes = [
             loadComponent: () => import('./features/app-attribution/app-attribution.page').then((m) => m.AppAttributionPage),
             title: 'Atribuição do app',
           },
+          // Endereço antigo (links dos avisos no Telegram): Lançamentos agora fica em Alertas.
+          { path: 'analise/lancamentos', canActivate: [launchesMovedGuard], children: [] },
           {
             path: 'analise',
             canActivate: [permissionGuard],
@@ -74,13 +76,6 @@ export const routes: Routes = [
                 loadComponent: () => import('./features/analysis/behavior.page').then((m) => m.BehaviorPage),
                 title: 'Análise · Comportamento',
               },
-              {
-                path: 'lancamentos',
-                canActivate: [permissionGuard],
-                data: { anyOf: ['alertas.view'] },
-                loadComponent: () => import('./features/analysis/launches.page').then((m) => m.LaunchesPage),
-                title: 'Análise · Lançamentos',
-              },
             ],
           },
           {
@@ -97,8 +92,17 @@ export const routes: Routes = [
         path: 'alertas',
         canActivate: [permissionGuard],
         data: { anyOf: ['alertas.view'] },
-        loadComponent: () => import('./features/alerts/alerts.page').then((m) => m.AlertsPage),
-        title: 'Central de alertas',
+        loadComponent: () => import('./features/alerts/alerts.shell').then((m) => m.AlertsShell),
+        children: [
+          { path: '', pathMatch: 'full', loadComponent: () => import('./features/alerts/alerts.page').then((m) => m.AlertsPage), title: 'Central de alertas' },
+          { path: 'lancamentos', loadComponent: () => import('./features/alerts/launches.page').then((m) => m.LaunchesPage), title: 'Alertas · Lançamentos' },
+          {
+            path: 'vigiar',
+            canDeactivate: [unsavedChangesGuard],
+            loadComponent: () => import('./features/alerts/watch.page').then((m) => m.WatchPage),
+            title: 'Alertas · O que vigiar',
+          },
+        ],
       },
       {
         path: 'projetos',

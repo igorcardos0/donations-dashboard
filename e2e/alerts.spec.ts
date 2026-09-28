@@ -53,9 +53,19 @@ test('central: silenciar por 6 h e o link do lançamento', async ({ page }) => {
   await expect(friction).toContainText('Silenciado');
   await expect(friction).toContainText('silenciado até');
 
-  // Alerta de lançamento leva à aba Lançamentos com o ?id=.
+  // Alerta de lançamento leva à aba Lançamentos de Alertas com o ?id=.
   await friction.getByRole('link', { name: 'Ver o lançamento' }).click();
-  await expect(page).toHaveURL(/\/analise\/lancamentos\?id=1/);
+  await expect(page).toHaveURL(/\/alertas\/lancamentos\?.*id=1/);
+  await expect(page.locator('#lancamento-1')).toHaveClass(/ring-2/);
+});
+
+test('alerta encerrado sem normalizar mostra o motivo, não "Resolvido"', async ({ page }) => {
+  await login(page);
+  await page.goto('/alertas?situacao=resolved&projeto=lar-dos-bigodes');
+  const closed = page.getByRole('listitem').filter({ hasText: 'Ticket médio da última hora' });
+  await expect(closed).toContainText('Encerrado');
+  await expect(closed).toContainText('sem campanha no ar');
+  await expect(page.getByRole('listitem').filter({ hasText: 'Página com problema' })).toContainText('Resolvido');
 });
 
 test('sino, farol e faixa de crítico acompanham a Central', async ({ page }) => {
@@ -82,11 +92,11 @@ test('sino, farol e faixa de crítico acompanham a Central', async ({ page }) =>
 
 test('com a Sentinela desligada, a Central explica e o sino não conta', async ({ page }) => {
   await login(page);
-  await page.goto('/p/patas-do-sol/analise/lancamentos');
-  await page.locator('app-sentinel-switch').getByRole('button', { name: 'Desligar tudo' }).click();
+  await page.goto('/alertas/vigiar');
+  await page.locator('app-watch-master').getByRole('button', { name: 'Desligar tudo' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Desligar' }).click();
   // Espera o efeito antes de navegar: o sino é o mesmo store da Central.
-  await expect(page.locator('app-sentinel-switch')).toContainText('Sentinela desligada em todos os projetos');
+  await expect(page.locator('app-watch-master')).toContainText('Desligada em todos os projetos');
   await expect(page.getByRole('link', { name: /^Alertas —/ })).toHaveAccessibleName('Alertas — a Sentinela está desligada');
 
   await page.goto('/alertas');

@@ -29,16 +29,31 @@ E-mail, senha com mostrar/ocultar, "Permanecer conectado por 30 dias". Erros cla
 ## ✅ Projetos
 Cards com status, **farol da Sentinela**, "Hoje" (arrecadado e doações), meio de pagamento, região e tipo, envios ativos e módulos. Busca e "Mostrar inativos".
 
-## ✅ Central de alertas
-`/alertas` (`alertas.view`, com `features.sentinel`). Tudo o que a Sentinela abriu, em um lugar.
+## ✅ Alertas (Central, Lançamentos e O que vigiar)
+`/alertas` (`alertas.view`, com `features.sentinel`). Tudo o que é alerta e monitoramento fica aqui, em três abas: **Alertas** (`/alertas`), **Lançamentos** (`/alertas/lancamentos`) e **O que vigiar** (`/alertas/vigiar`). O filtro de projeto (`?projeto=`) vai junto de uma aba para a outra.
+
+### Alertas (a Central)
+Tudo o que a Sentinela abriu, em um lugar.
 
 - **Ordem por urgência:** crítico → atenção → visto → silenciado → resolvido; empate pelo mais recente. Quem precisa de ação nunca fica abaixo do que já foi tratado.
 - **Filtros:** situação (Abertos / Resolvidos / Todos) e projeto vão para a URL (`?situacao=`, `?projeto=`) e para o backend; tipo de problema (`?sinal=`) é filtrado no navegador, porque a rota não recebe `signal`.
+- **Encerrado:** alerta fechado sem ter normalizado aparece como "Encerrado", com o motivo (tipo de alerta desligado, projeto tirado da vigilância, sem campanha no ar, observação encerrada) — nunca como "Resolvido".
 - **Cada alerta:** selo do estado, tipo do problema, recorte ("Gateway woovi", "Envio para a Utmify", "Página doe.site.org/natal"), o projeto (quando a lista é de todos), o título com os números e os detalhes, e desde quando está aberto.
 - **Ações** (`alertas.edit`): **Vi** (para de escalar) e **Silenciar** 1, 6 ou 24 h. Atalhos: **Ver o lançamento** (alerta de página em observação) e **Ver doações**.
 - **Sino** no topo com o total de abertos, **faixa** de crítico no projeto atual e **farol** por projeto vêm do mesmo polling de 60 s.
-- Sentinela desligada: a Central diz que a lista não cresce e aponta o interruptor; o sino troca de ícone e para de contar.
+- Sentinela desligada: a Central diz que a lista não cresce e aponta O que vigiar; o sino troca de ícone e para de contar.
 - Fora da v1: "Abrir investigação" (IA) e "Reenviar envios" — dependem do backend (docs/futuro/03 §5 e §6).
+
+### Lançamentos
+Páginas em observação por 24 h e as encerradas, de todos os projetos ou do filtrado (`?projeto=`; sem filtro, cada cartão diz o projeto). Cada cartão tem o selo ("Em observação · 16 h restantes", "Saudável", "Precisa de atenção", "Observação encerrada"), o resultado do monitor da página (no ar, tempo, problemas), a referência (primeiras 24 h das páginas irmãs) e a linha do tempo dos marcos 15 min · 1 h · 6 h · 24 h (feito com parecer, próximo, pendente ou não chegou), mais os alertas da página. "Monitorar lançamento" (diálogo com a URL https; sem filtro, pede também o projeto) e "Encerrar observação" pedem `alertas.edit`. `?id=` (link do aviso) destaca e rola até o lançamento; relê a cada minuto enquanto houver observação. O endereço antigo `/p/:slug/analise/lancamentos?id=` (avisos já enviados) redireciona para cá.
+
+### O que vigiar
+- **Sentinela (chave mestra, só admin):** ligar/desligar tudo (desligar pede confirmação), **horário silencioso do Telegram** (nesse horário só crítico vai para o grupo) e o canal dos **erros na API**. Mostra quantos projetos estão sendo vigiados agora e quantos estão pausados sem campanha. Trancada no servidor (`SENTINEL_ENABLED=0`): explica e não deixa ligar.
+- **Um cartão por projeto ativo:** situação (Vigiando / Pausado: sem campanha no ar / Fora da vigilância / Sentinela desligada), resumo dos canais ("6 no Telegram · 6 só no painel") e "Personalizado" quando difere do recomendado. "Escolher o que vigiar" abre o cartão (`?projeto=` já abre aquele):
+  - **Vigiar este projeto** e **Só com campanha no ar** (ligado por padrão; mostra a última medida: "Campanha no ar: 48 checkouts de campanha nas últimas 3 h").
+  - Para cada tipo de alerta, agrupado em Pagamentos · Páginas e lançamentos · Envios e tráfego: **Desligado / Painel / Telegram**, com a explicação e o recomendado quando a escolha difere. "Lançamentos" decide se página nova entra sozinha em observação e se os pareceres vão para o grupo.
+  - Rascunho com **Salvar** / **Descartar** e **Voltar ao recomendado**. Desligar algo (ou o projeto) pede confirmação, porque encerra os alertas abertos disso. Sair com alteração não salva pergunta antes.
+- Backend sem o "O que vigiar": cada cartão só liga e desliga o projeto, com o aviso na tela.
 
 ## ✅ Configurações do projeto
 Uma sub-rota por seção (`/p/:slug/configuracoes/geral`...), salvar por seção, barra "Alterações não salvas" e confirmação ao sair. Sem `abrigos.edit`, tudo fica somente leitura.
@@ -56,11 +71,9 @@ Uma sub-rota por seção (`/p/:slug/configuracoes/geral`...), salvar por seção
 Assistente Básico → Pagamento → Rastreamento → Revisão (`/projetos/novo`). O identificador acompanha o nome até ser editado e é validado contra os projetos existentes. Ao criar, abre Pagamentos com as URLs de webhook.
 
 ## ✅ Análise
-Três abas (`/p/:slug/analise/conversao`, `/analise/comportamento` e `/analise/lancamentos`), cada uma com a sua permissão; `/analise` abre a primeira permitida (links antigos com `?p=` continuam na Conversão).
+Duas abas (`/p/:slug/analise/conversao` e `/analise/comportamento`), cada uma com a sua permissão; `/analise` abre a primeira permitida (links antigos com `?p=` continuam na Conversão). Lançamentos foi para Alertas.
 
 **Comportamento na página** (`clarity.view`, dados do Microsoft Clarity): dia da coleta (`?dia=`), "Coletar agora" com confirmação e a cota do dia (`clarity.sync`), "Abrir no Clarity". Oito indicadores com variação contra a coleta anterior (taxas em p.p., subir é ruim). **Páginas com mais atrito** (`?ordem=`, mínimo de 20 sessões) com ícone + texto para atenção/alto e o botão **Mapa de calor** por página (abre o Clarity e copia a URL — a API não entrega o mapa). Tabelas por dispositivo e pelas 10 maiores origens. Bloco final com mapas de calor, gravações e "Baixar dados para IA (JSON)". Estados: Clarity não configurado (atalho para Configurações → Clarity), sem coletas e coleta vazia.
-
-**Lançamentos** (`alertas.view`, com `features.sentinel`): páginas em observação por 24 h e as encerradas. Cada cartão tem o selo ("Em observação · 16 h restantes", "Saudável", "Precisa de atenção", "Observação encerrada"), o resultado do monitor da página (no ar, tempo, problemas), a referência (primeiras 24 h das páginas irmãs) e a linha do tempo dos marcos 15 min · 1 h · 6 h · 24 h (feito com parecer, próximo, pendente ou não chegou), mais os alertas da página. "Monitorar lançamento" (diálogo com a URL https) e "Encerrar observação" pedem `alertas.edit`. `?id=` (link do aviso) destaca e rola até o lançamento; relê a cada minuto enquanto houver observação.
 
 **Conversão** (`metricas.view`): período (padrão 30 dias) e campanha na URL; "Recalcular" ignora o cache de 5 min. Indicadores (leads, doações, conversão real sem bots e sem Pix direto, receita, tráfego identificável) e aviso do Pix direto. **Oportunidades**: um público por lead (origem × sistema), "Recuperável estimado" somável, comparação com o melhor navegador do mesmo sistema (ou com o resto do tráfego) e confiança *confirmado / provável / pode ser acaso*, com a ação sugerida. Abas Navegador · Dispositivo · Sistema · Versão do sistema · Aparelho com barra de conversão, "vs média", "poucos dados" e doações perdidas.
 

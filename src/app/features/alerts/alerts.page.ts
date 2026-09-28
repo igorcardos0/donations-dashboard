@@ -15,7 +15,7 @@ import { RUNTIME_CONFIG } from '@core/config/runtime-config';
 import { ProjectsStore } from '@core/project/projects.store';
 import { SentinelStore } from '@core/sentinel/sentinel.store';
 import { formatInstantSp, relativeTime } from '@domain/dates';
-import { SIGNAL_LABELS, alertState, isSilenced, scopeLabel, showsRecordsLink, signalLabel, sortAlerts } from '@domain/sentinel';
+import { SIGNAL_LABELS, alertState, closedReasonLabel, isSilenced, scopeLabel, showsRecordsLink, signalLabel, sortAlerts } from '@domain/sentinel';
 import { PageHeader } from '@shared/ui/page-header';
 import { EmptyState, ErrorState } from '@shared/ui/states';
 import { SELECT_INLINE_CLASS } from '@shared/ui/form';
@@ -45,7 +45,7 @@ type StatusFilter = 'open' | 'resolved' | 'all';
   template: `
     <app-page-header
       title="Central de alertas"
-      description="O que a Sentinela encontrou comparando cada projeto com ele mesmo — mesmo dia da semana e horário das 4 semanas anteriores. Os mesmos avisos saem no Telegram."
+      description="O que a Sentinela encontrou comparando cada projeto com ele mesmo — mesmo dia da semana e horário das 4 semanas anteriores. O que vai também para o Telegram se escolhe em O que vigiar."
     >
       @if (supported) {
         <button hlmBtn variant="outline" type="button" [disabled]="loading()" (click)="load()">
@@ -65,8 +65,8 @@ type StatusFilter = 'open' | 'resolved' | 'all';
     } @else {
       @if (store.off()) {
         <p class="bg-muted/60 rounded-lg px-3 py-2 text-sm" role="note">
-          A Sentinela está <strong>desligada</strong>: nada está sendo vigiado agora, então esta lista não cresce. Para ligar, use o vigia em
-          <a class="underline" [routerLink]="['/p', firstSlug() ?? '', 'analise', 'lancamentos']">Análise → Lançamentos</a>.
+          A Sentinela está <strong>desligada</strong>: nada está sendo vigiado agora, então esta lista não cresce. Para ligar, use
+          <a class="underline" routerLink="/alertas/vigiar">O que vigiar</a>.
         </p>
       }
 
@@ -168,7 +168,7 @@ type StatusFilter = 'open' | 'resolved' | 'all';
 
               <div class="flex flex-wrap items-center gap-2">
                 @if (a.launchId) {
-                  <a hlmBtn variant="outline" size="sm" [routerLink]="['/p', a.slug, 'analise', 'lancamentos']" [queryParams]="{ id: a.launchId }">
+                  <a hlmBtn variant="outline" size="sm" routerLink="/alertas/lancamentos" [queryParams]="{ projeto: a.slug, id: a.launchId }">
                     <ng-icon name="lucideExternalLink" /> Ver o lançamento
                   </a>
                 }
@@ -234,7 +234,6 @@ export class AlertsPage {
     const s = this.situacao();
     return s === 'resolved' || s === 'all' ? s : 'open';
   });
-  protected readonly firstSlug = computed(() => this.projects.sorted()[0]?.slug ?? null);
 
   /** O sinal é filtrado no navegador: a rota do backend não recebe `signal`. */
   protected readonly visible = computed(() => {
@@ -347,7 +346,10 @@ export class AlertsPage {
   }
 
   protected since(a: SentinelAlert): string {
-    if (a.status === 'resolved') return `Resolvido ${relativeTime(new Date(a.resolvedAt ?? a.lastSeenAt).getTime(), this.now())}`;
+    const at = relativeTime(new Date(a.resolvedAt ?? a.lastSeenAt).getTime(), this.now());
+    const reason = closedReasonLabel(a.closedReason);
+    if (a.status === 'resolved' && reason) return `Encerrado ${at} · ${reason}`;
+    if (a.status === 'resolved') return `Resolvido ${at}`;
     return `Aberto ${relativeTime(new Date(a.openedAt ?? a.firstSeenAt).getTime(), this.now())}`;
   }
 }

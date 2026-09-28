@@ -1,4 +1,18 @@
-import type { LaunchMilestone, LaunchMilestoneKey, SentinelAlert, SentinelLaunch, SentinelSettings, SentinelSignal } from '@core/models';
+import type {
+  LaunchMilestone,
+  LaunchMilestoneKey,
+  SentinelAlert,
+  SentinelChannel,
+  SentinelClosedReason,
+  SentinelLaunch,
+  SentinelProjectPatch,
+  SentinelProjectWatch,
+  SentinelQuietHours,
+  SentinelSettings,
+  SentinelSignal,
+  SentinelWatch,
+  SentinelWatchKey,
+} from '@core/models';
 
 /** Nome de cada sinal da Sentinela na interface (docs/futuro/03 §1). */
 export const SIGNAL_LABELS: Record<SentinelSignal, string> = {
@@ -95,6 +109,7 @@ export type AlertTone = 'critical' | 'warning' | 'resolved' | 'muted';
  * resolvido, silenciado, reconhecido, e só então a gravidade.
  */
 export function alertState(a: SentinelAlert, nowMs: number): { tone: AlertTone; label: string } {
+  if (a.status === 'resolved' && a.closedReason) return { tone: 'muted', label: 'Encerrado' };
   if (a.status === 'resolved') return { tone: 'resolved', label: 'Resolvido' };
   if (isSilenced(a, nowMs)) return { tone: 'muted', label: 'Silenciado' };
   if (a.acknowledgedAt) return { tone: a.severity === 'critical' ? 'critical' : 'warning', label: 'Visto' };
@@ -151,4 +166,159 @@ const RECORD_SIGNALS: ReadonlySet<string> = new Set([
 
 export function showsRecordsLink(a: Pick<SentinelAlert, 'signal' | 'slug'>): boolean {
   return a.slug !== '*' && RECORD_SIGNALS.has(a.signal);
+}
+
+/** Por que um alerta foi encerrado sem ter normalizado (vai depois de "Encerrado"). */
+const CLOSED_REASONS: Record<SentinelClosedReason, string> = {
+  signal_off: 'tipo de alerta desligado',
+  project_off: 'projeto tirado da vigilância',
+  no_campaign: 'sem campanha no ar',
+  launch_closed: 'observação encerrada',
+};
+
+export function closedReasonLabel(reason: string | null | undefined): string | null {
+  return reason ? (CLOSED_REASONS[reason as SentinelClosedReason] ?? reason) : null;
+}
+
+// ─────────────────────────────────────────────────────────── O que vigiar
+
+export const CHANNEL_LABELS: Record<SentinelChannel, string> = { off: 'Desligado', panel: 'Painel', telegram: 'Telegram' };
+export const CHANNEL_ORDER: readonly SentinelChannel[] = ['off', 'panel', 'telegram'];
+
+export type WatchGroup = 'pagamentos' | 'paginas' | 'envios';
+export const WATCH_GROUPS: { key: WatchGroup; label: string }[] = [
+  { key: 'pagamentos', label: 'Pagamentos' },
+  { key: 'paginas', label: 'Páginas e lançamentos' },
+  { key: 'envios', label: 'Envios e tráfego' },
+];
+
+/** Nome, explicação e grupo de cada item do "O que vigiar". */
+export const WATCH_ITEMS: Record<SentinelWatchKey, { label: string; help: string; group: WatchGroup }> = {
+  pagamentos_parados: { label: SIGNAL_LABELS.pagamentos_parados, help: 'Nenhum pagamento há muito tempo, com checkouts chegando.', group: 'pagamentos' },
+  gateway_parado: { label: SIGNAL_LABELS.gateway_parado, help: 'Um meio de pagamento parou e os outros não assumiram o volume dele.', group: 'pagamentos' },
+  checkouts_sem_pagamento: { label: 'Conversão caiu', help: 'Checkouts chegando, mas bem menos pagos que o normal do horário.', group: 'pagamentos' },
+  webhook_erro: { label: SIGNAL_LABELS.webhook_erro, help: 'Webhooks do gateway com erro ou sem checkout correspondente.', group: 'pagamentos' },
+  recorrencia_recusas: { label: SIGNAL_LABELS.recorrencia_recusas, help: 'Muitas cobranças recorrentes recusadas no dia.', group: 'pagamentos' },
+  valor_fora: { label: SIGNAL_LABELS.valor_fora, help: 'Valor das doações longe do normal (ex.: valor padrão da página errado).', group: 'pagamentos' },
+  identificacao_ruim: { label: SIGNAL_LABELS.identificacao_ruim, help: 'Muitos pagos que só casaram com o checkout pelo nome.', group: 'pagamentos' },
+  pagina_fora: { label: SIGNAL_LABELS.pagina_fora, help: 'A página não abre. Vale para lançamentos em observação.', group: 'paginas' },
+  pagina_atrito: { label: SIGNAL_LABELS.pagina_atrito, help: 'Erros de JavaScript ou cliques de raiva acima do normal (uma vez por dia).', group: 'paginas' },
+  lancamento: {
+    label: 'Lançamentos',
+    help: 'Página nova entra sozinha em 24 h de observação. Desligado: só pelo botão "Monitorar lançamento". Telegram: os pareceres também vão para o grupo.',
+    group: 'paginas',
+  },
+  envio_falhando: { label: SIGNAL_LABELS.envio_falhando, help: 'Pagos que não foram enviados para a Utmify ou para a Meta.', group: 'envios' },
+  pico_checkouts: { label: SIGNAL_LABELS.pico_checkouts, help: 'Muitos checkouts de um mesmo IP em pouco tempo (robô ou ataque).', group: 'envios' },
+};
+
+/** Itens do catálogo do servidor, por grupo, na ordem da tela. Item desconhecido (servidor mais novo) fica de fora. */
+export function watchGroups(catalog: SentinelWatch['catalog']): { key: WatchGroup; label: string; items: { key: SentinelWatchKey; label: string; help: string; recommended: SentinelChannel }[] }[] {
+  return WATCH_GROUPS.map((g) => ({
+    ...g,
+    items: catalog.filter((c) => WATCH_ITEMS[c.key]?.group === g.key).map((c) => ({ key: c.key, recommended: c.recommended, label: WATCH_ITEMS[c.key].label, help: WATCH_ITEMS[c.key].help })),
+  })).filter((g) => g.items.length);
+}
+
+export function recommendedChannels(catalog: SentinelWatch['catalog']): Record<SentinelWatchKey, SentinelChannel> {
+  return Object.fromEntries(catalog.map((c) => [c.key, c.recommended])) as Record<SentinelWatchKey, SentinelChannel>;
+}
+
+/** O que a pessoa está editando num projeto. */
+export interface WatchDraft {
+  enabled: boolean;
+  onlyActiveCampaign: boolean;
+  channels: Record<SentinelWatchKey, SentinelChannel>;
+}
+
+export function watchDraft(p: SentinelProjectWatch): WatchDraft {
+  return { enabled: p.enabled, onlyActiveCampaign: p.onlyActiveCampaign, channels: { ...p.channels } };
+}
+
+export function sameChannels(a: Record<string, SentinelChannel>, b: Record<string, SentinelChannel>): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...keys].every((k) => a[k] === b[k]);
+}
+
+/**
+ * O que mandar ao salvar: só o que mudou. Tudo igual ao recomendado vai como
+ * `channels: null` (volta ao padrão, e o projeto passa a seguir o recomendado
+ * se ele mudar no servidor). null = nada para salvar.
+ */
+export function watchPatch(saved: WatchDraft, draft: WatchDraft, recommended: Record<SentinelWatchKey, SentinelChannel>): SentinelProjectPatch | null {
+  const patch: SentinelProjectPatch = {};
+  if (saved.enabled !== draft.enabled) patch.enabled = draft.enabled;
+  if (saved.onlyActiveCampaign !== draft.onlyActiveCampaign) patch.onlyActiveCampaign = draft.onlyActiveCampaign;
+  if (!sameChannels(saved.channels, draft.channels)) {
+    if (sameChannels(draft.channels, recommended)) patch.channels = null;
+    else {
+      const changed = (Object.keys(draft.channels) as SentinelWatchKey[]).filter((k) => draft.channels[k] !== saved.channels[k]);
+      patch.channels = Object.fromEntries(changed.map((k) => [k, draft.channels[k]]));
+    }
+  }
+  return Object.keys(patch).length ? patch : null;
+}
+
+/** Itens que a mudança desliga (os alertas abertos deles são encerrados ao salvar). */
+export function newlyOff(saved: WatchDraft, draft: WatchDraft): SentinelWatchKey[] {
+  return (Object.keys(draft.channels) as SentinelWatchKey[]).filter((k) => draft.channels[k] === 'off' && saved.channels[k] !== 'off');
+}
+
+/** "4 no Telegram · 6 só no painel · 2 desligados". */
+export function channelSummary(channels: Record<string, SentinelChannel>): string {
+  const n = { telegram: 0, panel: 0, off: 0 };
+  for (const c of Object.values(channels)) n[c]++;
+  const parts = [`${n.telegram} no Telegram`, `${n.panel} só no painel`];
+  if (n.off) parts.push(`${n.off} ${n.off === 1 ? 'desligado' : 'desligados'}`);
+  return parts.join(' · ');
+}
+
+/** Situação do projeto na vigilância, na ordem em que manda: chave mestra, projeto, campanha. */
+export function projectWatchState(
+  p: Pick<SentinelProjectWatch, 'enabled' | 'onlyActiveCampaign' | 'campaign'>,
+  masterOn: boolean,
+): { label: string; tone: 'good' | 'muted' | 'warning' } {
+  if (!masterOn) return { label: 'Sentinela desligada', tone: 'muted' };
+  if (!p.enabled) return { label: 'Fora da vigilância', tone: 'muted' };
+  if (p.onlyActiveCampaign && p.campaign && !p.campaign.active) return { label: 'Pausado: sem campanha no ar', tone: 'warning' };
+  return { label: 'Vigiando', tone: 'good' };
+}
+
+/** Linha da campanha: o que foi medido e o que isso significa para a vigilância. */
+export function campaignLine(campaign: SentinelProjectWatch['campaign'], rule: SentinelWatch['campaignRule']): string {
+  if (!campaign) return 'Não deu para medir a campanha agora.';
+  const n = campaign.checkouts;
+  const counted = `${n} ${n === 1 ? 'checkout' : 'checkouts'} de campanha nas últimas ${rule.hours} h`;
+  return campaign.active ? `Campanha no ar: ${counted}.` : `Sem campanha no ar: ${counted} (mínimo ${rule.minCheckouts}).`;
+}
+
+/** Opções do horário silencioso ("HH:MM-HH:MM"; "" = sem horário). */
+export const QUIET_PRESETS: { value: string; label: string }[] = [
+  { value: '', label: 'Sem horário silencioso' },
+  { value: '22:00-07:00', label: 'Das 22h às 7h' },
+  { value: '23:00-07:00', label: 'Das 23h às 7h' },
+  { value: '00:00-07:00', label: 'Da meia-noite às 7h' },
+  { value: '00:00-06:00', label: 'Da meia-noite às 6h' },
+];
+
+export function quietValue(q: SentinelQuietHours | null): string {
+  return q ? `${q.from}-${q.to}` : '';
+}
+
+export function parseQuietValue(value: string): SentinelQuietHours | null {
+  const m = /^(\d{2}:\d{2})-(\d{2}:\d{2})$/.exec(value);
+  return m ? { from: m[1], to: m[2] } : null;
+}
+
+/** "Das 23h às 7h" / "Das 23h30 às 7h". */
+export function quietLabel(q: SentinelQuietHours | null): string {
+  if (!q) return 'Sem horário silencioso';
+  const h = (v: string) => (v === '00:00' ? 'meia-noite' : `${Number(v.slice(0, 2))}h${v.endsWith(':00') ? '' : v.slice(3)}`);
+  return `${q.from === '00:00' ? 'Da' : 'Das'} ${h(q.from)} às ${h(q.to)}`;
+}
+
+/** Opções do seletor: os padrões e, se o gravado não for um deles, ele também. */
+export function quietOptions(current: SentinelQuietHours | null): { value: string; label: string }[] {
+  const v = quietValue(current);
+  return QUIET_PRESETS.some((p) => p.value === v) ? QUIET_PRESETS : [...QUIET_PRESETS, { value: v, label: quietLabel(current) }];
 }
