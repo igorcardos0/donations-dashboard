@@ -29,7 +29,7 @@ import { formatCents, formatInt, formatPct } from '@domain/money';
       <table class="w-full min-w-[52rem] text-sm" aria-labelledby="opp-title">
         <thead>
           <tr class="text-muted-foreground border-b text-left text-xs">
-            <th scope="col" class="py-2 pe-3 font-medium">Público (navegador · sistema)</th>
+            <th scope="col" class="sticky-first-col py-2 pe-3 font-medium">Público (navegador · sistema)</th>
             <th scope="col" class="py-2 pe-3 text-right font-medium">Leads</th>
             <th scope="col" class="py-2 pe-3 text-right font-medium">Conversão</th>
             <th scope="col" class="py-2 pe-3 font-medium">Comparado com</th>
@@ -42,7 +42,7 @@ import { formatCents, formatInt, formatPct } from '@domain/money';
             @let c = compare(s);
             @let g = gain(s);
             <tr class="border-b align-top last:border-0" [class.text-muted-foreground]="!s.action">
-              <th scope="row" class="py-2.5 pe-3 text-left font-medium">{{ s.label }}</th>
+              <th scope="row" class="sticky-first-col py-2.5 pe-3 text-left font-medium">{{ s.label }}</th>
               <td class="py-2.5 pe-3 text-right">
                 {{ int(s.records) }}
                 <span class="text-muted-foreground block text-xs">{{ pct(s.share) }}</span>

@@ -13,6 +13,7 @@
 | F8 | Comportamento na página (Microsoft Clarity) na Análise, seção Clarity nas Configurações e exportação para IA | ✅ |
 | F9 | Sentinela (vigia de pagamentos) e modo lançamento de 24 h — backend na branch `feat/sentinela`, painel em Análise → Lançamentos (docs/futuro/03 §1–§2) | ✅ (subir o backend e ligar) |
 | F10 | Interruptor da Sentinela (chave mestra + por projeto) e **Central de alertas**: `/alertas`, sino, farol e faixa de crítico (docs/futuro/03 §3) | ✅ (falta som/notificação do navegador; §4–§6 guardados no doc) |
+| F11 | Responsividade revisada em 320–1024 px (e celular deitado) e **app instalável (PWA)**: manifesto, service worker, aviso de versão nova, "Instalar o app" (docs/ux/03) | ✅ |
 
 ## Critérios de aceite do F3 (verificados)
 
@@ -73,6 +74,15 @@
 - [x] Sentinela desligada: a Central explica, o sino muda de ícone e rótulo e para de contar, e o farol some.
 - [x] Fora da v1, por dependerem do backend: "Abrir investigação" (§5, IA) e "Reenviar envios" (§6).
 - [x] `npm test` (96), `npm run lint` e `npm run e2e` (53, com axe nos dois temas em `/alertas` e nos seus filtros) passando.
+
+## Critérios de aceite do F11 (verificados)
+
+- [x] Auditoria automática (Playwright) em 320, 360, 390, 768 e 1024 px e 844×390 (deitado): nenhuma tela rola para o lado. Antes, todas as telas logadas rolavam (42 px em 320 px), porque o topo não encolhia.
+- [x] Indicadores: o valor cabe no card em qualquer largura (fonte ajustada ao card); rótulos quebram em vez de "Checkouts i…".
+- [x] Equipe e Tokens em cards no celular, com as ações à vista; gaveta da doação e filtros em tela cheia; passos do novo projeto sem sobreposição; tabelas da Análise com a primeira coluna fixa.
+- [x] Campos com 16px no celular (sem zoom no iPhone); diálogos e o seletor de período rolam com o celular deitado.
+- [x] PWA no build de produção: manifesto sem erros, service worker registrado, instalável pelo Chrome (`Page.getInstallabilityErrors` vazio) e abre offline. API e `config.json` fora do cache.
+- [x] `npm test` (99), `npm run lint` e `npm run e2e` (59, com `e2e/responsive.spec.ts` e `e2e/pwa.spec.ts`) passando.
 
 ## Critérios de aceite do F8 (verificados)
 

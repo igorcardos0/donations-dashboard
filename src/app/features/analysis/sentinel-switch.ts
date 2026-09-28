@@ -44,11 +44,11 @@ import { ConfirmService } from '@shared/ui/confirm-dialog';
             </div>
 
             @if (!canEdit()) {
-              <p class="text-muted-foreground shrink-0 text-xs">Você não tem permissão para ligar ou desligar.</p>
+              <p class="text-muted-foreground min-w-0 text-xs">Você não tem permissão para ligar ou desligar.</p>
             } @else if (!canEditGlobal() && !s.global.enabled) {
-              <p class="text-muted-foreground shrink-0 text-xs">Só um administrador pode ligar a Sentinela.</p>
+              <p class="text-muted-foreground min-w-0 text-xs">Só um administrador pode ligar a Sentinela.</p>
             } @else {
-              <div class="flex shrink-0 flex-wrap gap-2">
+              <div class="flex min-w-0 flex-wrap gap-2">
                 @if (canEditGlobal()) {
                   <button hlmBtn variant="outline" size="sm" type="button" [disabled]="saving()" (click)="toggle('*', !s.global.enabled)">
                     <ng-icon [name]="s.global.enabled ? 'lucidePause' : 'lucidePlay'" aria-hidden="true" />

@@ -59,7 +59,7 @@ const PROVIDER_LABELS: Record<string, string> = {
     @if (store.status() === 'error') {
       <div class="rounded-xl border"><app-error-state [error]="store.error()" (retry)="store.load()" /></div>
     } @else if (store.status() !== 'ready') {
-      <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         @for (i of [1, 2, 3]; track i) {
           <hlm-skeleton class="h-44 rounded-xl" />
         }
@@ -69,7 +69,7 @@ const PROVIDER_LABELS: Record<string, string> = {
         <app-empty-state title="Nenhum projeto encontrado" [description]="query() ? 'Tente outro termo de busca.' : 'Crie o primeiro projeto para começar a receber doações.'" />
       </div>
     } @else {
-      <ul class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <ul class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         @for (p of visible(); track p.slug) {
           <li
             class="bg-card text-card-foreground ring-foreground/10 hover:ring-foreground/25 group relative flex flex-col gap-4 rounded-xl p-5 ring-1 transition-shadow"

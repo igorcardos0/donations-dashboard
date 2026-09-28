@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { UsersApi } from '@core/api-services/users.api';
 import { toApiError } from '@core/api/api-error';
 import { SessionService } from '@core/auth/session.service';
+import { InstallService } from '@core/pwa/install.service';
 import { type ThemePreference, ThemeService } from '@core/theme/theme.service';
 import { passwordIssues } from '@domain/password-rules';
 import { permissionLabel } from '@domain/permissions';
@@ -14,7 +15,7 @@ import { FORM_UI } from '@shared/ui/form';
 import { PageHeader } from '@shared/ui/page-header';
 import { PasswordField } from '@shared/ui/password-field';
 
-/** Minha conta: perfil, troca de senha, tema e sessão. */
+/** Minha conta: perfil, troca de senha, tema, app instalável e sessão. */
 @Component({
   selector: 'app-account-page',
   imports: [FormField, HlmButton, HlmSpinner, PageHeader, PasswordField, FORM_UI],
@@ -24,7 +25,7 @@ import { PasswordField } from '@shared/ui/password-field';
 
     @if (session.user(); as u) {
       <app-settings-card title="Perfil">
-        <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+        <dl class="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
           <dt class="text-muted-foreground">Nome</dt>
           <dd>{{ u.name || '—' }}</dd>
           <dt class="text-muted-foreground">E-mail</dt>
@@ -50,7 +51,7 @@ import { PasswordField } from '@shared/ui/password-field';
 
     <form class="contents" novalidate (submit)="changePassword($event)">
       <app-settings-card title="Trocar senha" description="Mínimo de 6 caracteres, com letra minúscula, maiúscula, número e símbolo.">
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <app-password-field label="Nova senha" [formField]="form.password" />
           <app-password-field label="Repita a nova senha" [generator]="false" [meter]="false" [formField]="form.confirm" />
         </div>
@@ -68,7 +69,7 @@ import { PasswordField } from '@shared/ui/password-field';
     <app-settings-card title="Tema" description="Vale só para este navegador.">
       <fieldset>
         <legend class="sr-only">Tema</legend>
-        <div class="grid gap-2 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
           @for (t of themes; track t.value) {
             <label class="has-checked:border-foreground has-checked:bg-muted/50 has-focus-visible:ring-ring/50 flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm has-focus-visible:ring-3">
               <input type="radio" name="theme" class="accent-foreground" [checked]="theme.preference() === t.value" (change)="theme.set(t.value)" />
@@ -77,6 +78,20 @@ import { PasswordField } from '@shared/ui/password-field';
           }
         </div>
       </fieldset>
+    </app-settings-card>
+
+    <app-settings-card title="App" description="O painel pode ser instalado no celular e no computador: abre pelo ícone, em tela cheia, sem a barra do navegador.">
+      @if (install.installed()) {
+        <p class="text-sm">Você está usando o painel como app instalado neste aparelho.</p>
+      } @else if (install.available()) {
+        <div>
+          <button hlmBtn type="button" (click)="install.install()">Instalar o app</button>
+        </div>
+      } @else {
+        <p class="text-muted-foreground text-sm">
+          Este navegador não ofereceu a instalação agora. No Chrome e no Edge, procure o ícone de instalar na barra de endereço ou no menu; se o painel já estiver instalado neste aparelho, abra pelo ícone dele.
+        </p>
+      }
     </app-settings-card>
 
     <app-settings-card title="Sessão">
@@ -92,6 +107,7 @@ import { PasswordField } from '@shared/ui/password-field';
 export class AccountPage {
   protected readonly session = inject(SessionService);
   protected readonly theme = inject(ThemeService);
+  protected readonly install = inject(InstallService);
   private readonly users = inject(UsersApi);
 
   protected readonly themes: { value: ThemePreference; label: string }[] = [

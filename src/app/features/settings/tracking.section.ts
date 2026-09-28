@@ -126,7 +126,7 @@ const FLAG_KEYS: string[] = [
             </div>
 
             @let r = resolved()[s.key];
-            <dl class="bg-muted/40 grid gap-x-6 gap-y-1.5 rounded-lg border p-3 text-sm sm:grid-cols-[auto_1fr]">
+            <dl class="bg-muted/40 grid grid-cols-1 gap-x-6 gap-y-1.5 rounded-lg border p-3 text-sm sm:grid-cols-[auto_1fr]">
               <dt class="text-muted-foreground">Produto na Utmify</dt>
               <dd class="font-mono text-xs sm:text-sm">{{ preview(r.label.value, r.suffix.value) }}</dd>
               <dt class="text-muted-foreground">Token · plataforma</dt>

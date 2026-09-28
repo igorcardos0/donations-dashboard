@@ -72,7 +72,7 @@ const NO_CAMPAIGN = '__sem__';
       } @else {
         <div class="flex flex-col gap-4" aria-busy="true">
           <p class="text-muted-foreground text-sm" role="status">Calculando… a primeira consulta do projeto varre a tabela inteira e pode levar alguns segundos.</p>
-          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
             @for (i of [1, 2, 3, 4, 5]; track i) {
               <hlm-skeleton class="h-24 rounded-xl" />
             }
@@ -90,7 +90,7 @@ const NO_CAMPAIGN = '__sem__';
           <app-empty-state title="Nenhum lead no período" description="Escolha um período maior ou outra campanha." />
         </div>
       } @else {
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" [class.opacity-60]="loading()">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5" [class.opacity-60]="loading()">
           <app-kpi-card label="Leads" [value]="int(m.overall.records)" hint="Pessoas que abriram o checkout no período." />
           <app-kpi-card label="Doações" [value]="int(m.overall.paid)" [sub]="pct(m.overall.conversion) + ' dos leads'" />
           <app-kpi-card label="Conversão real" [value]="pct(m.overall.baseConversion)" sub="sem bots e sem Pix direto" hint="Doações ÷ leads do tráfego identificável." />

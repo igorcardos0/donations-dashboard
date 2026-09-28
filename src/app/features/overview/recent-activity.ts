@@ -40,8 +40,10 @@ import { HlmSkeleton } from '@spartan-ng/helm/skeleton';
                 <ng-icon name="lucideCircleCheck" />
               </span>
               <span class="min-w-0 flex-1">
-                <span class="block truncate text-sm">
-                  <strong class="font-medium">{{ name(r) }}</strong> doou <strong class="font-medium">{{ money(r) }}</strong>
+                <!-- Em coluna estreita quem cede é o nome: o valor aparece sempre inteiro. -->
+                <span class="flex min-w-0 items-baseline gap-1 text-sm">
+                  <strong class="min-w-0 truncate font-medium">{{ name(r) }}</strong>
+                  <span class="shrink-0">doou <strong class="tabular font-medium">{{ money(r) }}</strong></span>
                 </span>
                 <span class="text-muted-foreground block truncate text-xs">{{ gateway(r) }} · {{ ago(r) }}</span>
               </span>

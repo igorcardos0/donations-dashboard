@@ -35,14 +35,14 @@ import { UserMenu } from './user-menu';
       variant="outline"
       size="sm"
       type="button"
-      class="text-muted-foreground hidden w-56 justify-start font-normal md:inline-flex"
+      class="text-muted-foreground hidden w-56 justify-start font-normal lg:inline-flex"
       (click)="openPalette.emit()"
     >
       <ng-icon name="lucideSearch" />
       <span class="flex-1 text-start">Buscar ou ir para…</span>
       <kbd hlmKbd>Ctrl K</kbd>
     </button>
-    <button hlmBtn variant="ghost" size="icon" type="button" class="md:hidden" aria-label="Buscar" (click)="openPalette.emit()">
+    <button hlmBtn variant="ghost" size="icon" type="button" class="lg:hidden" aria-label="Buscar" (click)="openPalette.emit()">
       <ng-icon name="lucideSearch" />
     </button>
     <app-alerts-bell />

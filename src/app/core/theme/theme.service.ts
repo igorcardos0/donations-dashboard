@@ -40,6 +40,8 @@ export class ThemeService {
     const root = document.documentElement;
     root.classList.toggle('dark', dark);
     root.style.colorScheme = dark ? 'dark' : 'light';
+    // Barra de status do celular e barra de título do app instalado, na cor do --background.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0a0a0a' : '#ffffff');
   }
 }
 

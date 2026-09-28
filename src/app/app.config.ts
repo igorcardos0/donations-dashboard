@@ -3,6 +3,7 @@ import {
   type ApplicationConfig,
   LOCALE_ID,
   inject,
+  isDevMode,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
@@ -13,6 +14,7 @@ import {
   withInMemoryScrolling,
   withRouterConfig,
 } from '@angular/router';
+import { provideServiceWorker } from '@angular/service-worker';
 import { provideSpartanHlm } from '@spartan-ng/helm/utils';
 import { provideEchartsCore } from 'ngx-echarts';
 import { routes } from './app.routes';
@@ -41,6 +43,11 @@ export function appConfig(cfg: RuntimeConfig, mockMode: boolean, backendReady: P
         withInterceptors([errorInterceptor, timeoutInterceptor, baseUrlInterceptor, authInterceptor]),
       ),
       provideSpartanHlm(),
+      // App instalável (PWA). Só no build de produção: no demo o service worker do mock (MSW) ocupa o mesmo escopo.
+      provideServiceWorker('ngsw-worker.js', {
+        enabled: !isDevMode() && !mockMode,
+        registrationStrategy: 'registerWhenStable:30000',
+      }),
       provideEchartsCore({ echarts: () => import('./shared/chart/echarts-setup').then((m) => m.default) }),
       provideAppInitializer(() => {
         inject(ThemeService);

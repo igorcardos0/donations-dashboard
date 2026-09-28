@@ -180,6 +180,34 @@
   }
 }
 
+/*
+ * Tabela larga que rola na horizontal dentro de um card: no celular a primeira
+ * coluna (o que a linha é) fica parada, para não se perder ao rolar.
+ */
+@utility sticky-first-col {
+  @media (width < 48rem) {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background-color: var(--card);
+    box-shadow: 1px 0 0 var(--border);
+  }
+}
+
+/*
+ * Celular e tablet: campo com fonte abaixo de 16px faz o Safari do iPhone dar
+ * zoom ao focar (e a página fica ampliada). No desktop continua o tamanho menor.
+ * !important: os utilitários do Tailwind aqui não estão numa camada, e o
+ * text-sm/text-xs dos campos (uma classe) venceria o seletor de elemento.
+ */
+@media (max-width: 47.99rem), (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* Linhas novas (tempo real) piscam suavemente uma vez */
 @keyframes row-flash {
   from {

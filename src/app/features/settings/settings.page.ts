@@ -37,7 +37,7 @@ import { SettingsStore } from './settings.store';
                 [routerLinkActiveOptions]="exact"
                 #rla="routerLinkActive"
                 [attr.aria-current]="rla.isActive ? 'page' : null"
-                class="focus-visible:ring-ring/50 -mb-px block border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-2 lg:mb-0 lg:rounded-lg lg:border-b-0"
+                class="focus-visible:ring-ring/50 -mb-px block border-b-2 px-2.5 py-2 text-sm sm:px-3 font-medium whitespace-nowrap outline-none focus-visible:ring-2 lg:mb-0 lg:rounded-lg lg:border-b-0"
                 [class]="rla.isActive ? 'border-foreground text-foreground lg:bg-muted' : 'text-muted-foreground hover:text-foreground lg:hover:bg-muted/60 border-transparent'"
               >
                 {{ s.label }}

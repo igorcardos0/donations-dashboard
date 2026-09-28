@@ -59,7 +59,7 @@ function amountRule(path: SchemaPath<string>) {
               }
             </hlm-tabs-list>
             @for (c of countries; track c.value) {
-              <div [hlmTabsContent]="c.value" class="grid gap-4 sm:grid-cols-2">
+              <div [hlmTabsContent]="c.value" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 @for (fld of contactFields; track fld.key) {
                   <app-field [label]="fld.label" [optional]="true">
                     <input
@@ -87,7 +87,7 @@ function amountRule(path: SchemaPath<string>) {
           title="Termômetro de arrecadação"
           description="Barra de meta exibida no site. A partir do dia 1º de cada mês, o servidor parte do valor inicial e soma um valor sorteado na faixa diária."
         >
-          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <app-field label="Meta (R$)"><input hlmInput id="s-goal" inputmode="decimal" placeholder="80.000,00" [formField]="form.showcaseGoal" /></app-field>
             <app-field label="Arrecadado inicial (R$)">
               <input hlmInput id="s-initial" inputmode="decimal" placeholder="12.000,00" [formField]="form.showcaseInitialRaised" />

@@ -29,7 +29,7 @@ const SLICE_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)'];
           }
         }
       </div>
-      <ul class="grid gap-2 text-sm sm:grid-cols-3">
+      <ul class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
         @for (s of slices(); track s.key) {
           <li class="flex items-start gap-2">
             <span class="mt-1 size-2.5 shrink-0 rounded-sm" [style.background]="s.color" aria-hidden="true"></span>

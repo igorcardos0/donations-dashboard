@@ -52,7 +52,7 @@ function toModel(c: ClarityConfig | null): ClarityModel {
       <form id="settings-clarity" class="flex flex-col gap-5" novalidate (submit)="save($event)">
         @if (status(); as s) {
           <app-settings-card title="Situação" description="Os números aparecem em Análise → Comportamento na página.">
-            <dl class="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <dt class="text-muted-foreground">Integração</dt>
                 <dd class="font-medium">{{ s.isActive ? 'Ativa' : 'Desativada' }}</dd>
@@ -79,7 +79,7 @@ function toModel(c: ClarityConfig | null): ClarityModel {
             title="Microsoft Clarity"
             description="Mostra no painel onde os visitantes travam no site de doação (cliques de raiva, cliques mortos, rolagem, erros). O painel só lê números agregados do Clarity e não envia dados de doação para ele; o que o Clarity grava no site depende do script instalado e do mascaramento configurado lá."
           >
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <app-field label="ID do projeto no Clarity" hint="No Clarity: Configurações → Visão geral (também aparece no endereço do projeto).">
                 <input hlmInput id="cl-project" class="font-mono" autocomplete="off" spellcheck="false" [formField]="form.projectId" />
               </app-field>

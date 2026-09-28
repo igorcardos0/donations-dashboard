@@ -28,8 +28,11 @@ import { relativeTime } from '@domain/dates';
         }
         <span class="relative inline-flex size-2 rounded-full" [class]="dotClass()"></span>
       </span>
-      <span class="hidden text-xs sm:inline" aria-live="polite">{{ text() }}</span>
-      <ng-icon [name]="live.paused() ? 'lucidePlay' : 'lucidePause'" class="hidden text-[13px] sm:inline-block" />
+      <!-- O texto só a partir de xl: com o menu lateral aberto, abaixo disso ele espreme o nome do projeto. -->
+      <span class="hidden text-xs xl:inline" aria-live="polite">{{ text() }}</span>
+      <span class="sr-only xl:hidden">{{ shortText() }}</span>
+      <!-- O display do ng-icon vence o "hidden" do Tailwind: quem esconde é o span. -->
+      <span class="hidden xl:inline-flex"><ng-icon [name]="live.paused() ? 'lucidePlay' : 'lucidePause'" class="text-[13px]" /></span>
     </button>
   `,
 })
@@ -56,6 +59,20 @@ export class LiveIndicator {
         const at = this.live.lastUpdatedAt();
         return at ? `Ao vivo · atualizado ${relativeTime(at, this.live.now())}` : 'Ao vivo';
       }
+    }
+  });
+
+  /** Nome do botão quando o texto não aparece (sem o "há N s", que muda a cada segundo). */
+  protected readonly shortText = computed(() => {
+    switch (this.state()) {
+      case 'paused':
+        return 'Atualização pausada';
+      case 'background':
+        return 'Em pausa (aba em segundo plano)';
+      case 'error':
+        return 'Sem conexão · tentando de novo';
+      default:
+        return 'Ao vivo';
     }
   });
 

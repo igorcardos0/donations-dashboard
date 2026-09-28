@@ -90,7 +90,7 @@ const CALLS_PER_SYNC = 3;
         <div class="rounded-xl border"><app-error-state [error]="error()" (retry)="reload()" /></div>
       } @else {
         <div class="flex flex-col gap-4" aria-busy="true" aria-label="Carregando dados do Clarity">
-          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             @for (i of [1, 2, 3, 4]; track i) {
               <hlm-skeleton class="h-24 rounded-xl" />
             }
@@ -138,7 +138,7 @@ const CALLS_PER_SYNC = 3;
         }
 
         @if (kpis().length) {
-          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" [class.opacity-60]="loading()">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" [class.opacity-60]="loading()">
             @for (k of kpis(); track k.label) {
               <app-kpi-card
                 [label]="k.label"

@@ -15,21 +15,24 @@ import { ProjectSwitch } from './project-switch';
   selector: 'app-project-switcher',
   imports: [HlmButton, HlmCommandImports, HlmPopoverImports, NgIcon, RouterLink],
   providers: [provideIcons({ lucideChevronsUpDown, lucideCheck, lucideFolderKanban, lucidePlus })],
+  // Encolhe antes dos outros itens do topo: em 320 px o nome é o que cede.
+  host: { class: 'flex min-w-0' },
   template: `
-    <hlm-popover align="start" [state]="open() ? 'open' : 'closed'" (stateChanged)="open.set($event === 'open')">
+    <hlm-popover class="flex min-w-0" align="start" [state]="open() ? 'open' : 'closed'" (stateChanged)="open.set($event === 'open')">
       <button
         hlmBtn
         hlmPopoverTrigger
         variant="ghost"
-        class="h-9 max-w-[10rem] min-w-0 gap-2 px-2 sm:max-w-[16rem]"
+        class="h-9 max-w-full min-w-0 shrink gap-2 px-2 sm:max-w-[16rem]"
         aria-label="Trocar de projeto"
         [attr.aria-expanded]="open()"
       >
-        <span class="bg-muted text-foreground flex size-6 shrink-0 items-center justify-center rounded-md text-xs font-semibold">
+        <!-- No celular o espaço vai para o nome: as iniciais só a partir de sm. -->
+        <span class="bg-muted text-foreground hidden size-6 shrink-0 items-center justify-center rounded-md text-xs font-semibold sm:flex" aria-hidden="true">
           {{ initials() }}
         </span>
-        <span class="flex min-w-0 flex-col items-start leading-tight">
-          <span class="max-w-[5.25rem] truncate text-sm font-medium sm:max-w-[11rem]">{{ current()?.name ?? 'Selecionar projeto' }}</span>
+        <span class="flex min-w-0 flex-1 flex-col items-start leading-tight">
+          <span class="max-w-full truncate text-sm font-medium">{{ current()?.name ?? 'Selecionar projeto' }}</span>
         </span>
         @if (current(); as p) {
           <span class="text-muted-foreground border-border hidden rounded border px-1 text-[10px] font-medium sm:inline">{{ p.region }}</span>

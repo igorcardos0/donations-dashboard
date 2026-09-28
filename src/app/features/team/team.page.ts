@@ -74,7 +74,7 @@ import { type AccessContext, UserAccessDialog, UserDialog, UserPasswordDialog } 
     } @else if (!visible().length) {
       <div class="rounded-xl border"><app-empty-state icon="lucideUsers" title="Nenhum usuário encontrado" /></div>
     } @else {
-      <div class="ring-foreground/10 relative overflow-x-auto rounded-xl ring-1">
+      <div class="ring-foreground/10 relative hidden overflow-x-auto rounded-xl ring-1 md:block">
         <table class="w-full min-w-[44rem] text-sm">
           <caption class="sr-only">Usuários do painel</caption>
           <thead class="bg-muted/40">
@@ -91,7 +91,7 @@ import { type AccessContext, UserAccessDialog, UserDialog, UserPasswordDialog } 
             @for (u of visible(); track u.id) {
               <tr class="border-t" [class.text-muted-foreground]="!u.isActive">
                 <th scope="row" class="px-4 py-3 text-left font-normal">
-                  <span class="block font-medium">{{ u.name || '—' }}@if (u.id === me()?.id) { <span class="text-muted-foreground text-xs font-normal">(você)</span> }</span>
+                  <span class="block font-medium">{{ u.name || '—' }}@if (u.id === me()?.id) { <span class="text-muted-foreground ms-1 text-xs font-normal">(você)</span> }</span>
                   <span class="text-muted-foreground text-xs">{{ u.email }}</span>
                 </th>
                 <td class="px-4 py-3">
@@ -120,6 +120,43 @@ import { type AccessContext, UserAccessDialog, UserDialog, UserPasswordDialog } 
           </tbody>
         </table>
       </div>
+
+      <!-- Celular: um card por pessoa, com as ações à vista (na tabela ficavam fora da tela). -->
+      <ul class="flex flex-col gap-3 md:hidden" aria-label="Usuários do painel">
+        @for (u of visible(); track u.id) {
+          <li class="bg-card ring-foreground/10 flex flex-col gap-2 rounded-xl p-4 text-sm ring-1" [class.text-muted-foreground]="!u.isActive">
+            <div class="flex items-start gap-2">
+              <div class="min-w-0 flex-1">
+                <p class="font-medium break-words">
+                  {{ u.name || '—' }}@if (u.id === me()?.id) { <span class="text-muted-foreground ms-1 text-xs font-normal">(você)</span> }
+                </p>
+                <p class="text-muted-foreground text-xs break-all">{{ u.email }}</p>
+              </div>
+              @if (hasActions()) {
+                <button hlmBtn variant="ghost" size="icon" type="button" class="-me-2 -mt-1" [attr.aria-label]="'Ações para ' + u.email" [hlmDropdownMenuTrigger]="menu" [hlmDropdownMenuTriggerData]="{ $implicit: u }" align="end">
+                  <ng-icon name="lucideEllipsis" />
+                </button>
+              }
+            </div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium" [class]="u.isActive ? 'bg-status-good/12 text-status-good-text' : 'bg-muted text-muted-foreground'">
+                <ng-icon [name]="u.isActive ? 'lucideCircleCheck' : 'lucideCircleMinus'" class="text-[12px]" aria-hidden="true" />{{ u.isActive ? 'Ativo' : 'Inativo' }}
+              </span>
+              @if (u.isAdmin) {
+                <span class="inline-flex items-center gap-1 font-medium"><ng-icon name="lucideShieldCheck" aria-hidden="true" /> Administrador</span>
+              } @else {
+                <span>{{ u.permissions.length }} permiss{{ u.permissions.length === 1 ? 'ão' : 'ões' }}</span>
+              }
+            </div>
+            <dl class="text-muted-foreground grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+              <dt>Projetos</dt>
+              <dd class="text-foreground">{{ projectsText(u) }}</dd>
+              <dt>Último acesso</dt>
+              <dd class="text-foreground">{{ lastLogin(u) }}</dd>
+            </dl>
+          </li>
+        }
+      </ul>
     }
 
     <ng-template #menu let-u>

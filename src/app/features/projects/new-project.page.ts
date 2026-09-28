@@ -93,12 +93,13 @@ const STEP_FIELDS: (keyof NewProjectModel)[][] = [
           <li [attr.aria-current]="i === step() ? 'step' : null">
             <button
               type="button"
-              class="focus-visible:ring-ring/50 flex w-full flex-col items-start gap-1.5 rounded-md text-left text-xs outline-none focus-visible:ring-2 disabled:cursor-default sm:text-sm"
+              class="focus-visible:ring-ring/50 flex w-full min-w-0 flex-col items-start gap-1.5 rounded-md text-left text-xs outline-none focus-visible:ring-2 disabled:cursor-default max-sm:min-h-6 max-sm:justify-center sm:text-sm"
               [disabled]="i > step()"
               (click)="goTo(i)"
             >
               <span class="h-1 w-full rounded-full" [class]="i <= step() ? 'bg-foreground' : 'bg-muted'"></span>
-              <span class="flex items-center gap-1" [class]="i === step() ? 'text-foreground font-medium' : 'text-muted-foreground'">
+              <!-- No celular os quatro rótulos não cabem lado a lado: ficam só para o leitor de tela e o título abaixo diz o passo. -->
+              <span class="flex items-center gap-1 max-sm:sr-only" [class]="i === step() ? 'text-foreground font-medium' : 'text-muted-foreground'">
                 @if (i < step()) {
                   <ng-icon name="lucideCheck" aria-hidden="true" />
                 }
@@ -111,6 +112,7 @@ const STEP_FIELDS: (keyof NewProjectModel)[][] = [
           </li>
         }
       </ol>
+      <p class="text-muted-foreground mt-2 text-xs sm:hidden" aria-hidden="true">Passo {{ step() + 1 }} de {{ steps.length }}</p>
     </nav>
 
     <form class="flex flex-col gap-5" novalidate (submit)="next($event)">
@@ -119,7 +121,7 @@ const STEP_FIELDS: (keyof NewProjectModel)[][] = [
       @switch (step()) {
         @case (0) {
           <app-settings-card title="Identificação">
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <app-field label="Nome do projeto">
                 <input hlmInput id="n-name" autocomplete="off" placeholder="Abrigo Patas do Sol" [formField]="form.name" />
               </app-field>
@@ -131,7 +133,7 @@ const STEP_FIELDS: (keyof NewProjectModel)[][] = [
           <app-settings-card title="Região e tipo">
             <fieldset>
               <legend class="mb-2 text-sm font-medium">Região da doação</legend>
-              <div class="grid gap-2 sm:grid-cols-2">
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 @for (r of regions; track r.value) {
                   <label class="has-checked:border-foreground has-checked:bg-muted/50 has-focus-visible:ring-ring/50 flex cursor-pointer gap-3 rounded-lg border p-3 has-focus-visible:ring-3">
                     <input type="radio" name="n-region" class="accent-foreground mt-0.5" [checked]="model().region === r.value" (change)="setRegion(r.value)" />
@@ -146,7 +148,7 @@ const STEP_FIELDS: (keyof NewProjectModel)[][] = [
             @if (model().region === 'br') {
               <fieldset>
                 <legend class="mb-2 text-sm font-medium">Tipo de projeto</legend>
-                <div class="grid gap-2 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   @for (k of kinds; track k.value) {
                     <label class="has-checked:border-foreground has-checked:bg-muted/50 has-focus-visible:ring-ring/50 flex cursor-pointer gap-3 rounded-lg border p-3 has-focus-visible:ring-3">
                       <input type="radio" name="n-kind" class="accent-foreground mt-0.5" [checked]="model().kind === k.value" (change)="form.kind().value.set(k.value)" />
@@ -171,7 +173,7 @@ const STEP_FIELDS: (keyof NewProjectModel)[][] = [
         @case (1) {
           @if (model().region === 'us') {
             <app-settings-card title="GiveWP (cartão, USD)">
-              <div class="grid gap-4 sm:grid-cols-2">
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <app-field label="Formulário GiveWP — avulso" [optional]="true"><input hlmInput id="n-gw" [formField]="form.givewpFormId" /></app-field>
                 <app-field label="Formulário GiveWP — mensal" [optional]="true"><input hlmInput id="n-gwm" [formField]="form.givewpMonthlyFormId" /></app-field>
                 <app-field label="Página de agradecimento" [optional]="true">
@@ -183,7 +185,7 @@ const STEP_FIELDS: (keyof NewProjectModel)[][] = [
             <app-settings-card title="Gateway">
               <fieldset>
                 <legend class="sr-only">Gateway</legend>
-                <div class="grid gap-2 sm:grid-cols-3">
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   @for (p of providers; track p.value) {
                     <label class="has-checked:border-foreground has-checked:bg-muted/50 has-focus-visible:ring-ring/50 flex cursor-pointer gap-3 rounded-lg border p-3 has-focus-visible:ring-3">
                       <input type="radio" name="n-provider" class="accent-foreground mt-0.5" [checked]="model().provider === p.value" (change)="form.provider().value.set(p.value)" />
@@ -200,7 +202,7 @@ const STEP_FIELDS: (keyof NewProjectModel)[][] = [
               </app-field>
             </app-settings-card>
             <app-settings-card title="Chaves Pix" description="Uma por linha.">
-              <div class="grid gap-4 md:grid-cols-2">
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <app-field label="Chaves da conta InfoPago" [optional]="true">
                   <textarea id="n-keys" rows="3" [class]="textareaClass" [formField]="form.transfeeraPixKeys"></textarea>
                 </app-field>
@@ -231,7 +233,7 @@ const STEP_FIELDS: (keyof NewProjectModel)[][] = [
             }
           </app-settings-card>
           <app-settings-card title="Padrão do projeto" description="Os cenários herdam daqui. Crie antes o token em Tokens Utmify e os pixels em Pixels Meta.">
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <app-field label="Token da Utmify">
                 <select id="n-token" [class]="selectClass" [formField]="form.utmifyTokenId">
                   <option value="">— nenhum —</option>
@@ -265,7 +267,7 @@ const STEP_FIELDS: (keyof NewProjectModel)[][] = [
         }
         @case (3) {
           <app-settings-card title="Confira antes de criar">
-            <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+            <dl class="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
               @for (row of review(); track row[0]) {
                 <dt class="text-muted-foreground">{{ row[0] }}</dt>
                 <dd class="min-w-0 break-words">{{ row[1] }}</dd>

@@ -1,16 +1,17 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck, lucideLogOut, lucideMonitor, lucideMoon, lucideSun, lucideUser } from '@ng-icons/lucide';
+import { lucideCheck, lucideLogOut, lucideMonitor, lucideMonitorSmartphone, lucideMoon, lucideSun, lucideUser } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { SessionService } from '@core/auth/session.service';
+import { InstallService } from '@core/pwa/install.service';
 import { ThemeService, type ThemePreference } from '@core/theme/theme.service';
 
 @Component({
   selector: 'app-user-menu',
   imports: [HlmButton, HlmDropdownMenuImports, NgIcon],
-  providers: [provideIcons({ lucideUser, lucideLogOut, lucideSun, lucideMoon, lucideMonitor, lucideCheck })],
+  providers: [provideIcons({ lucideUser, lucideLogOut, lucideSun, lucideMoon, lucideMonitor, lucideCheck, lucideMonitorSmartphone })],
   template: `
     <button hlmBtn variant="ghost" size="icon" [hlmDropdownMenuTrigger]="menu" align="end" aria-label="Menu do usuário">
       <span class="bg-primary text-primary-foreground flex size-7 items-center justify-center rounded-full text-xs font-semibold">
@@ -41,6 +42,11 @@ import { ThemeService, type ThemePreference } from '@core/theme/theme.service';
           </button>
         }
         <hlm-dropdown-menu-separator />
+        @if (install.available()) {
+          <button hlmDropdownMenuItem (triggered)="install.install()">
+            <ng-icon name="lucideMonitorSmartphone" /> Instalar o app
+          </button>
+        }
         <button hlmDropdownMenuItem (triggered)="session.logout()">
           <ng-icon name="lucideLogOut" /> Sair
         </button>
@@ -52,6 +58,7 @@ export class UserMenu {
   protected readonly session = inject(SessionService);
   protected readonly theme = inject(ThemeService);
   protected readonly router = inject(Router);
+  protected readonly install = inject(InstallService);
   protected readonly themes: { value: ThemePreference; label: string; icon: string }[] = [
     { value: 'light', label: 'Claro', icon: 'lucideSun' },
     { value: 'dark', label: 'Escuro', icon: 'lucideMoon' },

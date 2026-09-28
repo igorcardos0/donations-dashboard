@@ -43,7 +43,7 @@ interface PaymentsModel {
       <fieldset class="contents" [disabled]="!store.canEdit()">
         @if (us()) {
           <app-settings-card title="Meio de pagamento" description="Projetos do exterior recebem por cartão no GiveWP, em dólares.">
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <app-field label="Formulário GiveWP — doação avulsa" [optional]="true">
                 <input hlmInput id="p-gw" placeholder="1284" [formField]="form.givewpFormId" />
               </app-field>
@@ -59,7 +59,7 @@ interface PaymentsModel {
           <app-settings-card title="Meio de pagamento" description="Gateway que processa o Pix do checkout.">
             <fieldset>
               <legend class="sr-only">Gateway</legend>
-              <div class="grid gap-2 sm:grid-cols-3">
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 @for (p of providers; track p.value) {
                   <label
                     class="has-checked:border-foreground has-checked:bg-muted/50 has-focus-visible:ring-ring/50 flex cursor-pointer gap-3 rounded-lg border p-3 has-focus-visible:ring-3 has-disabled:cursor-not-allowed"
@@ -130,7 +130,7 @@ interface PaymentsModel {
           </app-settings-card>
 
           <app-settings-card title="Chaves Pix" description="Uma por linha. É por elas que o servidor descobre de qual projeto é um Pix direto.">
-            <div class="grid gap-4 md:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
               <app-field label="Chaves da conta InfoPago" [optional]="true" [hint]="countHint(model().transfeeraPixKeys)">
                 <textarea id="p-keys" rows="4" [class]="textareaClass" spellcheck="false" placeholder="doar@projeto.org&#10;12345678000190" [formField]="form.transfeeraPixKeys"></textarea>
               </app-field>
@@ -143,7 +143,7 @@ interface PaymentsModel {
           </app-settings-card>
 
           <app-settings-card title="Cartão (GiveWP)" description="Opcional: formulários de cartão ligados a este projeto no site.">
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <app-field label="Formulário GiveWP — avulso" [optional]="true">
                 <input hlmInput id="p-gw" placeholder="8" [formField]="form.givewpFormId" />
               </app-field>

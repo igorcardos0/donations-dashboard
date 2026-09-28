@@ -93,7 +93,9 @@ const CARD = 'bg-card text-card-foreground ring-foreground/10 rounded-xl p-4 rin
           [deltaLabel]="compareLabel()"
           hint="Todas as origens: checkout, Pix direto na chave e parcelas recorrentes."
         />
+        <!-- No celular (2 colunas) o valor em dinheiro ganha a linha inteira. -->
         <app-kpi-card
+          class="col-span-2 md:col-span-1"
           label="Arrecadado"
           [loading]="!s()"
           [value]="money(s()?.paidValue)"
@@ -122,7 +124,7 @@ const CARD = 'bg-card text-card-foreground ring-foreground/10 rounded-xl p-4 rin
         />
       </section>
 
-      <div class="grid gap-5 lg:grid-cols-3">
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <section [class]="card + ' flex flex-col lg:col-span-2'" aria-label="Tendência">
           @if (statsEnabled) {
             <app-trend-chart [stats]="stats.data()" [currency]="currency()" />
@@ -135,7 +137,7 @@ const CARD = 'bg-card text-card-foreground ring-foreground/10 rounded-xl p-4 rin
         </section>
       </div>
 
-      <div class="grid gap-5 lg:grid-cols-2">
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <section [class]="card" aria-label="Composição das doações">
           <app-composition-card [data]="summary.data()?.paidBreakdown" [currency]="currency()" />
         </section>

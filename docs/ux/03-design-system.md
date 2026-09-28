@@ -31,6 +31,28 @@ Geist / Geist Mono. Valores grandes (KPIs) em números proporcionais; colunas e 
 | `app-copy-button` | Copiar com confirmação |
 | `ConfirmService` | Substitui o `window.confirm`; exclusões grandes pedem para digitar o identificador |
 
+## Celular e tablet
+
+Verificado em `e2e/responsive.spec.ts` (320 e 390 px: nenhuma tela rola para o lado e nenhum valor de indicador vaza do card). Regras que evitam as quebras encontradas:
+
+- **Grade com coluna base:** `grid grid-cols-1 sm:grid-cols-2`, nunca só `grid sm:grid-cols-2`. Sem coluna base, a coluna implícita cresce até o conteúdo e o card estoura a tela.
+- **Indicadores:** o `app-kpi-card` é um contêiner (`@container`) e o valor diminui para caber (entre 1,125 e 1,75rem). No celular, o valor em dinheiro principal ocupa a linha inteira (`col-span-2 md:col-span-1`). O rótulo quebra linha; não é cortado.
+- **Tabelas:** listas pequenas de admin (Doações, Equipe, Tokens) viram cards abaixo de `md`. Tabelas analíticas largas rolam dentro do card, com a primeira coluna fixa (`sticky-first-col`).
+- **Gavetas (sheet):** largura com o prefixo do Spartan (`data-[side=right]:w-full data-[side=right]:sm:max-w-lg`); sem ele, o `w-3/4` da biblioteca vence.
+- **Campos:** 16px no celular (regra global em `styles.css`), senão o iPhone dá zoom ao focar.
+- **Alturas:** `dvh`, não `vh`. Diálogos têm teto de altura e rolam, porque com o celular deitado sobram ~390 px.
+- **Barra de gestos do iPhone:** elementos presos embaixo usam `pb-[max(…,env(safe-area-inset-bottom))]`.
+- **Topo:** o nome do projeto é o que cede. Busca larga só a partir de `lg`, texto "Ao vivo" só a partir de `xl`.
+- **`hidden` em `ng-icon` não funciona** (o `display` do componente vence): esconda um elemento em volta.
+
+## App instalável (PWA)
+
+- `public/manifest.webmanifest` (nome, ícones, atalhos para Alertas e Projetos) e `ngsw-config.json` (service worker do Angular, **só no build de produção**; no demo, o service worker do mock ocupa o mesmo escopo).
+- Em cache fica só o app (HTML, JS, CSS, ícones). **A API e o `config.json` nunca**: dado de doação é sempre buscado na hora.
+- Versão nova publicada: aviso "Nova versão do painel · Atualizar" (`core/pwa/app-updates.ts`), sem recarregar sozinho. A checagem roda a cada 30 min e ao voltar para o app.
+- "Instalar o app" no menu do usuário, na paleta (Ctrl K) e em Minha conta (`core/pwa/install.service.ts`). Chrome, Edge e Android abrem o convite do navegador; iPhone e iPad mostram o passo a passo de "Adicionar à Tela de Início".
+- A cor da barra do sistema (`theme-color`) segue o tema do painel, não o do sistema.
+
 ## Estados obrigatórios em toda tela
 
 1. **Carregando** (primeira vez): skeleton com o formato final.

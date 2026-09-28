@@ -44,10 +44,10 @@ const wall = (v: string | null) => formatWall(v, 'datetime');
 export const COLUMNS: RecordColumn[] = [
   { id: 'select', label: 'Selecionar', group: 'essencial', size: 44, minSize: 44, fixed: true, csv: () => '' },
   { id: 'data', label: 'Data', group: 'essencial', size: 108, csv: (r) => wall(r.data) },
-  { id: 'status', label: 'Status', group: 'essencial', size: 104, csv: (r) => eventLabel(r.event) },
+  { id: 'status', label: 'Status', group: 'essencial', size: 120, csv: (r) => eventLabel(r.event) },
   { id: 'doador', label: 'Doador', group: 'essencial', size: 200, csv: (r) => donorName(r) },
-  { id: 'telefone', label: 'Telefone', group: 'essencial', size: 146, csv: (r) => maskPhone(r.phone), text: (r) => maskPhone(r.phone) || '—' },
-  { id: 'valor', label: 'Valor', group: 'essencial', size: 124, align: 'right', csv: (r) => csvNumber(recordValue(r)) },
+  { id: 'telefone', label: 'Telefone', group: 'essencial', size: 164, csv: (r) => maskPhone(r.phone), text: (r) => maskPhone(r.phone) || '—' },
+  { id: 'valor', label: 'Valor', group: 'essencial', size: 148, align: 'right', csv: (r) => csvNumber(recordValue(r)) },
   { id: 'meio', label: 'Meio de pagamento', group: 'essencial', size: 160, csv: (r) => gatewayLabel(r.gateway) },
   { id: 'campanha', label: 'Campanha', group: 'essencial', size: 170, csv: (r) => campaignLabel(r.utmCampaign) ?? '' },
   { id: 'pagina', label: 'Página', group: 'marketing', size: 170, csv: (r) => pageLabel(r) },

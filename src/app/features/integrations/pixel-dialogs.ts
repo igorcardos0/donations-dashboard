@@ -33,7 +33,7 @@ interface NewPixel {
   selector: 'app-pixel-create-dialog',
   imports: [FormField, HlmButton, HlmInput, HlmSpinner, HlmSwitch, NgIcon, FORM_UI],
   providers: [provideIcons({ lucidePlus, lucideX })],
-  host: { class: 'flex max-h-[85vh] flex-col gap-4' },
+  host: { class: 'flex max-h-[85dvh] flex-col gap-4' },
   template: `
     <div>
       <h2 class="text-base font-semibold">Novo pixel</h2>
@@ -62,7 +62,7 @@ interface NewPixel {
             <app-field label="Palavra-chave (contida no utm_campaign)" [optional]="true" [hint]="trapHint(model().pixels[i].keyword)">
               <input hlmInput [id]="'px-kw-' + i" autocomplete="off" placeholder="LUNA — vazio: recebe quando nada casa" [formField]="p.keyword" />
             </app-field>
-            <div class="grid gap-3 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <app-field label="ID do pixel">
                 <input hlmInput [id]="'px-id-' + i" inputmode="numeric" autocomplete="off" class="font-mono" [formField]="p.pixelId" />
               </app-field>

@@ -76,7 +76,7 @@ const PAGE_SIZE = 50;
         </select>
       </div>
 
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <app-kpi-card label="Redirects" [value]="int(summary().redirects)" />
         <app-kpi-card label="Doaram depois" [value]="int(summary().donated)" [sub]="pct(summary().rate) + ' dos redirects'" />
         <app-kpi-card label="Arrecadado" [value]="money(summary().valueCents)" />

@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideFolderKanban,
+  lucideMonitorSmartphone,
   lucideMoon,
   lucidePause,
   lucidePlay,
@@ -23,6 +24,7 @@ import { ProjectContext } from '@core/project/project-context';
 import { ProjectsStore } from '@core/project/projects.store';
 import { LiveService } from '@core/realtime/live.service';
 import { ThemeService } from '@core/theme/theme.service';
+import { InstallService } from '@core/pwa/install.service';
 import { donorName } from '@domain/record-rules';
 import { formatMoney } from '@domain/money';
 import { formatWall } from '@domain/dates';
@@ -35,7 +37,7 @@ import { NAV_ICONS } from './nav-icons';
 @Component({
   selector: 'app-command-palette',
   imports: [HlmCommandImports, HlmKbd, NgIcon],
-  providers: [provideIcons({ ...NAV_ICONS, lucideSearch, lucideFolderKanban, lucideSun, lucideMoon, lucidePause, lucidePlay, lucidePlus, lucideUser })],
+  providers: [provideIcons({ ...NAV_ICONS, lucideSearch, lucideFolderKanban, lucideSun, lucideMoon, lucidePause, lucidePlay, lucidePlus, lucideUser, lucideMonitorSmartphone })],
   host: { '(document:keydown)': 'onKey($event)' },
   template: `
     <hlm-command-dialog
@@ -47,7 +49,7 @@ import { NAV_ICONS } from './nav-icons';
     >
       <hlm-command [filter]="filter" [(search)]="search">
         <hlm-command-input placeholder="Buscar página, projeto ou doador…" />
-        <div hlmCommandList class="max-h-[60vh] text-start">
+        <div hlmCommandList class="max-h-[60dvh] text-start">
           <!-- Estrutural (*hlmCommandEmptyState): só aparece quando nenhum item (página, projeto, ação ou doador) casa com a busca. -->
           <div *hlmCommandEmptyState hlmCommandEmpty>Nada encontrado.</div>
 
@@ -102,9 +104,15 @@ import { NAV_ICONS } from './nav-icons';
                 <ng-icon name="lucidePlus" /> Novo projeto
               </button>
             }
+            @if (install.available()) {
+              <button hlmCommandItem value="instalar app aplicativo celular tela de início" (selected)="run(() => install.install())">
+                <ng-icon name="lucideMonitorSmartphone" /> Instalar o app
+              </button>
+            }
           </div>
         </div>
-        <div class="text-muted-foreground flex items-center gap-3 border-t px-3 py-2 text-xs">
+        <!-- Atalhos de teclado: não servem para quem usa o dedo. -->
+        <div class="text-muted-foreground flex items-center gap-3 border-t px-3 py-2 text-xs pointer-coarse:hidden">
           <span><kbd hlmKbd>↑</kbd> <kbd hlmKbd>↓</kbd> navegar</span>
           <span><kbd hlmKbd>Enter</kbd> abrir</span>
           <span class="ms-auto"><kbd hlmKbd>Esc</kbd> fechar</span>
@@ -118,6 +126,7 @@ export class CommandPalette {
   private readonly features = inject(RUNTIME_CONFIG).features;
   protected readonly theme = inject(ThemeService);
   protected readonly live = inject(LiveService);
+  protected readonly install = inject(InstallService);
   private readonly router = inject(Router);
   private readonly store = inject(ProjectsStore);
   private readonly ctx = inject(ProjectContext);

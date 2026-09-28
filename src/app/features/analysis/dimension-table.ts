@@ -14,7 +14,7 @@ import { formatCents, formatInt, formatPct } from '@domain/money';
         <caption class="sr-only">Conversão por {{ dimension().label.toLowerCase() }}</caption>
         <thead>
           <tr class="text-muted-foreground border-b text-left text-xs">
-            <th scope="col" class="py-2 pe-3 font-medium">{{ dimension().label }}</th>
+            <th scope="col" class="sticky-first-col py-2 pe-3 font-medium">{{ dimension().label }}</th>
             <th scope="col" class="py-2 pe-3 text-right font-medium">Leads</th>
             <th scope="col" class="py-2 pe-3 text-right font-medium">% do tráfego</th>
             <th scope="col" class="py-2 pe-3 text-right font-medium">Doações</th>
@@ -29,7 +29,7 @@ import { formatCents, formatInt, formatPct } from '@domain/money';
           @for (r of dimension().rows; track r.value) {
             @let out = outOfBase(r.value);
             <tr class="border-b last:border-0" [class.text-muted-foreground]="out">
-              <th scope="row" class="py-2 pe-3 text-left font-medium">
+              <th scope="row" class="sticky-first-col py-2 pe-3 text-left font-medium">
                 {{ r.label }}
                 @if (r.lowSample) {
                   <span class="bg-status-warning/15 ms-1 rounded px-1.5 py-px text-[11px] font-normal" title="Menos de 30 leads — taxa não confiável">poucos dados</span>

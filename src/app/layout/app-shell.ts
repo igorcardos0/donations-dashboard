@@ -22,7 +22,7 @@ import { Topbar } from './topbar';
       <app-sidebar />
       <main hlmSidebarInset class="min-w-0">
         <app-topbar (openPalette)="palette().setOpen(true)" />
-        <div id="conteudo" class="mx-auto w-full max-w-[1400px] flex-1 px-3 py-5 sm:px-6 sm:py-6" tabindex="-1">
+        <div id="conteudo" class="mx-auto w-full max-w-[1400px] flex-1 px-3 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]" tabindex="-1">
           <app-critical-banner />
           <router-outlet />
         </div>

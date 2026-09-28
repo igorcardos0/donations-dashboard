@@ -22,7 +22,7 @@ import { SettingsStore } from './settings.store';
   host: { class: 'flex flex-col gap-5' },
   template: `
     <app-settings-card title="Dados técnicos" description="Gerados na criação do projeto. Úteis para suporte e para conferir o banco.">
-      <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[auto_1fr]">
+      <dl class="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-[auto_1fr]">
         @for (row of technical(); track row.label) {
           <dt class="text-muted-foreground">{{ row.label }}</dt>
           <dd class="flex min-w-0 items-center gap-1">

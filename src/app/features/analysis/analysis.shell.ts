@@ -20,10 +20,14 @@ import { RUNTIME_CONFIG } from '@core/config/runtime-config';
                 routerLinkActive
                 #rla="routerLinkActive"
                 [attr.aria-current]="rla.isActive ? 'page' : null"
-                class="focus-visible:ring-ring/50 -mb-px block border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-2"
+                class="focus-visible:ring-ring/50 -mb-px block border-b-2 px-2.5 py-2 text-sm sm:px-3 font-medium whitespace-nowrap outline-none focus-visible:ring-2"
                 [class]="rla.isActive ? 'border-foreground text-foreground' : 'text-muted-foreground hover:text-foreground border-transparent'"
               >
-                {{ t.label }}
+                @if (t.short) {
+                  <span class="sm:hidden">{{ t.short }}</span><span class="hidden sm:inline">{{ t.label }}</span>
+                } @else {
+                  {{ t.label }}
+                }
               </a>
             </li>
           }
@@ -40,9 +44,10 @@ export class AnalysisShell {
 
   protected readonly tabs = computed(() =>
     [
-      { path: 'conversao', label: 'Conversão', perm: 'metricas.view', on: true },
-      { path: 'comportamento', label: 'Comportamento na página', perm: 'clarity.view', on: true },
-      { path: 'lancamentos', label: 'Lançamentos', perm: 'alertas.view', on: this.sentinel },
+      { path: 'conversao', label: 'Conversão', short: null, perm: 'metricas.view', on: true },
+      // No celular, o rótulo curto deixa as três abas visíveis sem rolar.
+      { path: 'comportamento', label: 'Comportamento na página', short: 'Comportamento', perm: 'clarity.view', on: true },
+      { path: 'lancamentos', label: 'Lançamentos', short: null, perm: 'alertas.view', on: this.sentinel },
     ].filter((t) => t.on && this.session.can(t.perm)),
   );
 }

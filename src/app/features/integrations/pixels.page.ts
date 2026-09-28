@@ -51,7 +51,7 @@ import { PixelCreateDialog, PixelEditDialog } from './pixel-dialogs';
       <!-- Simulador -->
       <section class="bg-card ring-foreground/10 flex flex-col gap-3 rounded-xl p-5 ring-1" aria-labelledby="sim-title">
         <h2 id="sim-title" class="text-base font-semibold">Simulador de roteamento</h2>
-        <div class="grid gap-3 sm:grid-cols-[14rem_1fr]">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-[14rem_1fr]">
           <label class="flex flex-col gap-1.5 text-sm font-medium">
             Grupo
             <select [class]="selectClass" (change)="simGroup.set($any($event.target).value)">
@@ -174,9 +174,9 @@ import { PixelCreateDialog, PixelEditDialog } from './pixel-dialogs';
                   }
                 </ul>
                 @if (session.can('pixels.create')) {
-                  <form class="flex gap-2 border-t px-3 py-2" (submit)="addCondition($event, c)">
+                  <form class="flex flex-wrap gap-2 border-t px-3 py-2" (submit)="addCondition($event, c)">
                     <label class="sr-only" [for]="'cond-' + c.group + c.pixelId">Nova palavra-chave para o pixel {{ c.pixelId }}</label>
-                    <input hlmInput [id]="'cond-' + c.group + c.pixelId" class="h-7 flex-1 text-xs" placeholder="nova palavra-chave (ex.: CASTRA)" [value]="drafts()[c.group + c.pixelId] ?? ''" (input)="setDraft(c, $any($event.target).value)" />
+                    <input hlmInput [id]="'cond-' + c.group + c.pixelId" class="h-7 min-w-40 flex-1 text-xs" placeholder="nova palavra-chave (ex.: CASTRA)" [value]="drafts()[c.group + c.pixelId] ?? ''" (input)="setDraft(c, $any($event.target).value)" />
                     <button hlmBtn variant="outline" size="xs" type="submit" [disabled]="!(drafts()[c.group + c.pixelId] ?? '').trim()">Adicionar condição</button>
                   </form>
                 }

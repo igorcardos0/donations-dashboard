@@ -35,7 +35,8 @@ export interface PeriodValue {
         }
         <ng-icon name="lucideChevronDown" class="text-muted-foreground" />
       </button>
-      <hlm-popover-content *hlmPopoverPortal="let ctx" class="w-72 p-1">
+      <!-- Teto de altura: com o celular deitado a lista passava da tela (o popover não se reposiciona). -->
+      <hlm-popover-content *hlmPopoverPortal="let ctx" class="max-h-[min(32rem,60dvh)] w-72 overflow-y-auto p-1">
         <div role="listbox" aria-label="Período" class="flex flex-col">
           @for (opt of options; track opt.value) {
             <button

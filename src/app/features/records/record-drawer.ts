@@ -46,7 +46,8 @@ interface Field {
   providers: [provideIcons({ lucideSend, lucideCircleCheck, lucideCircleDashed, lucideExternalLink, lucideLoaderCircle })],
   template: `
     <hlm-sheet side="right" [state]="leadId() ? 'open' : 'closed'" (stateChanged)="$event === 'closed' && closed.emit()">
-      <hlm-sheet-content *hlmSheetPortal="let ctx" class="flex w-full flex-col gap-0 p-0 sm:max-w-lg">
+      <!-- Com o prefixo data-[side=right]: o do Spartan (w-3/4, sm:max-w-sm) é mais específico e venceria. -->
+      <hlm-sheet-content *hlmSheetPortal="let ctx" class="flex flex-col gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
         @if (record(); as r) {
           <hlm-sheet-header class="gap-3 border-b p-5">
             <div class="flex items-start gap-3 pe-8">
@@ -78,7 +79,7 @@ interface Field {
             </div>
           </hlm-sheet-header>
 
-          <div class="flex-1 space-y-6 overflow-y-auto p-5 text-sm">
+          <div class="flex-1 space-y-6 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-sm">
             <section>
               <h3 class="mb-3 font-medium">Jornada do doador</h3>
               @if (r.funnelEvents?.length) {

@@ -21,7 +21,8 @@ import { RecordsStore } from './records.store';
   providers: [provideIcons({ lucideSlidersHorizontal })],
   template: `
     <hlm-sheet side="right" [state]="open() ? 'open' : 'closed'" (stateChanged)="openChange.emit($event === 'open')">
-      <hlm-sheet-content *hlmSheetPortal="let ctx" class="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+      <!-- Com o prefixo data-[side=right]: o do Spartan (w-3/4, sm:max-w-sm) é mais específico e venceria. -->
+      <hlm-sheet-content *hlmSheetPortal="let ctx" class="flex flex-col gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
         <hlm-sheet-header class="border-b p-4">
           <h2 hlmSheetTitle class="flex items-center gap-2"><ng-icon name="lucideSlidersHorizontal" /> Filtros</h2>
           <p hlmSheetDescription>As opções mostram só o que existe com os demais filtros aplicados.</p>
@@ -51,7 +52,7 @@ import { RecordsStore } from './records.store';
                 <input hlmInput inputmode="decimal" placeholder="sem limite" [value]="f().valueMax ?? ''" (change)="setMoney('valueMax', $any($event.target).value)" />
               </label>
             </div>
-            <div class="grid gap-3 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div class="flex flex-col gap-1.5 text-sm">
                 Taxa de custos
                 <hlm-toggle-group type="single" variant="outline" size="sm" [value]="f().fee ?? ''" (valueChange)="set({ fee: $any($event) || null })">
@@ -152,7 +153,7 @@ import { RecordsStore } from './records.store';
           </section>
         </div>
 
-        <hlm-sheet-footer class="flex-row justify-between border-t p-4">
+        <hlm-sheet-footer class="flex-row flex-wrap justify-between border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button hlmBtn variant="ghost" type="button" (click)="store.clearAll()">Limpar filtros</button>
           <button hlmBtn type="button" (click)="openChange.emit(false)">Ver {{ total() }} resultados</button>
         </hlm-sheet-footer>

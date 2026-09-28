@@ -19,14 +19,14 @@ import { SELECT_CLASS } from '@shared/ui/form';
 @Component({
   selector: 'app-manual-record-dialog',
   imports: [HlmButton, HlmInput, HlmSpinner],
-  host: { class: 'flex max-h-[85vh] flex-col gap-4' },
+  host: { class: 'flex max-h-[85dvh] flex-col gap-4' },
   template: `
     <div>
       <h2 class="text-base font-semibold">Inserir registro</h2>
       <p class="text-muted-foreground mt-1 text-sm">Campos com * são obrigatórios.</p>
     </div>
     <form class="flex min-h-0 flex-col gap-4" novalidate (submit)="save($event)">
-      <div class="-mx-1 grid min-h-0 gap-4 overflow-y-auto px-1 sm:grid-cols-2">
+      <div class="-mx-1 grid grid-cols-1 min-h-0 gap-4 overflow-y-auto px-1 sm:grid-cols-2">
         @for (f of ctx.fields; track f.id) {
           <div class="flex min-w-0 flex-col gap-1.5">
             <label class="text-sm font-medium" [for]="'mf-' + f.key">{{ f.label }}{{ f.required ? ' *' : '' }}</label>
@@ -128,7 +128,7 @@ export class ManualRecordDialog {
   selector: 'app-manual-fields-dialog',
   imports: [HlmButton, HlmInput, NgIcon],
   providers: [provideIcons({ lucideArrowUp, lucideArrowDown, lucidePencil, lucideTrash2, lucidePlus })],
-  host: { class: 'flex max-h-[85vh] flex-col gap-4' },
+  host: { class: 'flex max-h-[85dvh] flex-col gap-4' },
   template: `
     <div>
       <h2 class="text-base font-semibold">Campos dos registros manuais</h2>
@@ -149,9 +149,10 @@ export class ManualRecordDialog {
             <button hlmBtn size="sm" type="button" [disabled]="busy()" (click)="saveEdit(f)">Salvar</button>
             <button hlmBtn size="sm" variant="ghost" type="button" (click)="editing.set(null)">Cancelar</button>
           } @else {
-            <span class="min-w-0 flex-1">
+            <!-- min-w-40: sem espaço, o nome desce para a própria linha em vez de ficar espremido pelos botões. -->
+            <span class="min-w-40 flex-1">
               <span class="font-medium">{{ f.label }}</span>
-              <span class="text-muted-foreground text-xs"> · {{ typeLabel(f.type) }} · <span class="font-mono">{{ f.key }}</span></span>
+              <span class="text-muted-foreground text-xs"> · {{ typeLabel(f.type) }} · <span class="font-mono wrap-anywhere">{{ f.key }}</span></span>
             </span>
             <label class="flex items-center gap-1.5 text-xs">
               <input type="checkbox" class="accent-foreground" [checked]="f.required" [disabled]="busy()" (change)="patch(f, { required: !f.required })" /> obrigatório

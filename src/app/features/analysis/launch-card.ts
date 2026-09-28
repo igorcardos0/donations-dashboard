@@ -57,8 +57,9 @@ const BADGE_TONES = {
 
     @if (l.lastCheck; as c) {
       <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" [class.text-status-serious-text]="!c.ok">
-        <ng-icon [name]="c.ok ? 'lucideCircleCheck' : 'lucideTriangleAlert'" class="text-[15px]" [class.text-status-good-text]="c.ok" aria-hidden="true" />
-        <span>
+        <ng-icon [name]="c.ok ? 'lucideCircleCheck' : 'lucideTriangleAlert'" class="shrink-0 text-[15px]" [class.text-status-good-text]="c.ok" aria-hidden="true" />
+        <!-- flex-1: no celular o texto quebra ao lado do ícone, sem deixá-lo sozinho na linha. -->
+        <span class="min-w-0 flex-1">
           <strong class="font-medium">{{ c.ok ? 'Página no ar' : 'Página com problema' }}</strong>
           @if (c.ms !== null) {
             · {{ c.ms }} ms
@@ -71,7 +72,7 @@ const BADGE_TONES = {
       </p>
     }
 
-    <ol class="grid gap-3 lg:grid-cols-4" [attr.aria-label]="'Marcos da observação de ' + l.url">
+    <ol class="grid grid-cols-1 gap-3 lg:grid-cols-4" [attr.aria-label]="'Marcos da observação de ' + l.url">
       @for (m of steps(); track m.key) {
         <li class="flex flex-col gap-1 rounded-lg border p-3 text-sm">
           <div class="flex items-center gap-1.5 font-medium">

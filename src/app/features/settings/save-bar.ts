@@ -13,7 +13,8 @@ import { HlmSpinner } from '@spartan-ng/helm/spinner';
   imports: [HlmButton, HlmSpinner, NgIcon],
   providers: [provideIcons({ lucideCircleAlert })],
   host: {
-    class: 'sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-2 border-t bg-background/95 px-1 py-3 backdrop-blur',
+    // pb: no iPhone, a barra fica acima da barra de gestos.
+    class: 'sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-2 border-t bg-background/95 px-1 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur',
   },
   template: `
     @if (dirty()) {

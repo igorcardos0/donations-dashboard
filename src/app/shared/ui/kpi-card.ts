@@ -7,23 +7,25 @@ import { formatPct } from '@domain/money';
 
 /**
  * Indicador (stat tile). Valor grande, contexto numa linha e variação vs período
- * anterior com ícone + texto (nunca só cor).
+ * anterior com ícone + texto (nunca só cor). O card é um contêiner: o valor
+ * diminui para caber na largura dele (celular com duas colunas, 5 por linha no
+ * desktop) em vez de vazar.
  */
 @Component({
   selector: 'app-kpi-card',
   imports: [NgIcon, HlmSkeleton, HlmTooltip],
   providers: [provideIcons({ lucideArrowUpRight, lucideArrowDownRight, lucideMinus, lucideInfo })],
   host: {
-    class: 'bg-card text-card-foreground ring-foreground/10 flex min-w-0 flex-col gap-2 rounded-xl p-4 ring-1',
+    class: 'bg-card text-card-foreground ring-foreground/10 @container flex min-w-0 flex-col gap-2 rounded-xl p-4 ring-1',
     '[attr.aria-busy]': 'loading()',
   },
   template: `
-    <div class="text-muted-foreground flex items-center gap-1.5 text-sm">
-      <span class="truncate">{{ label() }}</span>
+    <div class="text-muted-foreground flex items-start gap-1.5 text-sm leading-snug">
+      <span class="min-w-0 break-words">{{ label() }}</span>
       @if (hint()) {
         <button
           type="button"
-          class="hover:text-foreground focus-visible:ring-ring/50 rounded-sm outline-none focus-visible:ring-2"
+          class="hover:text-foreground focus-visible:ring-ring/50 -my-[5px] inline-flex shrink-0 rounded-sm p-[5px] outline-none focus-visible:ring-2"
           [hlmTooltip]="hint()!"
           [attr.aria-label]="'Sobre ' + label() + ': ' + hint()"
         >
@@ -35,7 +37,7 @@ import { formatPct } from '@domain/money';
       <hlm-skeleton class="h-8 w-28" />
       <hlm-skeleton class="h-4 w-40" />
     } @else {
-      <div class="text-[1.75rem] leading-none font-semibold tracking-tight">{{ value() }}</div>
+      <div class="leading-none font-semibold tracking-tight whitespace-nowrap" [style.font-size]="valueSize()">{{ value() }}</div>
       <div class="flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
         @if (deltaText(); as d) {
           <span class="inline-flex items-center gap-0.5 font-medium" [class]="deltaClass()">
@@ -62,6 +64,15 @@ export class KpiCard {
   readonly deltaLabel = input<string>('');
   /** true quando subir é ruim (ex.: pendentes). */
   readonly invert = input(false);
+
+  /**
+   * 1,75rem quando cabe; senão, a largura do card dividida pelo tamanho do texto
+   * (≈ 0,52 em por caractere na Geist semibold, com folga para "R$" e milhar).
+   */
+  protected readonly valueSize = computed(() => {
+    const em = Math.max(this.value().length, 4) * 0.52;
+    return `clamp(1.125rem, calc(100cqi / ${em.toFixed(2)}), 1.75rem)`;
+  });
 
   protected readonly deltaText = computed(() => {
     const d = this.delta();

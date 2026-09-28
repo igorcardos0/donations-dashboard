@@ -101,7 +101,7 @@ import { PAGE_SIZE, RecordsStore } from './records.store';
       @for (v of store.views(); track v.key) {
         <button
           type="button"
-          class="focus-visible:ring-ring/50 relative -mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2"
+          class="focus-visible:ring-ring/50 relative -mb-px shrink-0 border-b-2 px-2.5 py-2 text-sm sm:px-3 font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2"
           [class]="store.view() === v.key ? 'border-foreground text-foreground' : 'text-muted-foreground hover:text-foreground border-transparent'"
           [attr.aria-current]="store.view() === v.key ? 'page' : null"
           [title]="v.hint"
@@ -140,7 +140,8 @@ import { PAGE_SIZE, RecordsStore } from './records.store';
           <span class="bg-primary text-primary-foreground rounded-full px-1.5 text-xs">{{ filterCount() }}</span>
         }
       </button>
-      <app-column-manager />
+      <!-- No celular a lista é de cards, sem colunas para escolher. -->
+      <app-column-manager class="hidden md:contents" />
       <button hlmBtn variant="ghost" size="icon" type="button" aria-label="Atualizar agora" (click)="store.records.refresh()">
         <ng-icon name="lucideRefreshCw" [class.animate-spin]="busy()" />
       </button>

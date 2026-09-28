@@ -166,7 +166,7 @@ export interface AccessContext {
 @Component({
   selector: 'app-user-access-dialog',
   imports: [HlmButton, HlmSpinner],
-  host: { class: 'flex max-h-[85vh] flex-col gap-4' },
+  host: { class: 'flex max-h-[85dvh] flex-col gap-4' },
   template: `
     <div>
       <h2 class="text-base font-semibold">Acesso de {{ ctx.user.name || ctx.user.email }}</h2>
@@ -175,7 +175,7 @@ export interface AccessContext {
     <div class="-mx-1 flex min-h-0 flex-col gap-5 overflow-y-auto px-1">
       <section aria-labelledby="acc-perms">
         <h3 id="acc-perms" class="mb-2 text-sm font-semibold">Permissões</h3>
-        <div class="grid gap-3 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           @for (g of ctx.catalog; track g.key) {
             @let state = stateOf(g);
             <fieldset class="rounded-lg border p-3">
@@ -207,7 +207,7 @@ export interface AccessContext {
         <h3 id="acc-projects" class="text-sm font-semibold">Projetos</h3>
         <p class="text-muted-foreground mb-2 text-xs">Sem nenhum marcado, a pessoa não vê projeto algum.</p>
         @if (ctx.projects.length) {
-          <div class="grid gap-1.5 sm:grid-cols-2">
+          <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
             @for (p of ctx.projects; track p.id) {
               <label class="flex items-center gap-2 text-sm">
                 <input type="checkbox" class="accent-foreground size-4" [checked]="funnelIds().includes(p.id)" (change)="toggleProject(p.id, $any($event.target).checked)" />

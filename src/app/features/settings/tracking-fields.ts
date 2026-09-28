@@ -28,7 +28,7 @@ export function tokenText(tokens: UtmifyToken[], id: string | number | null): st
 @Component({
   selector: 'app-tracking-fields',
   imports: [FormField, HlmInput, SETTINGS_UI],
-  host: { class: 'grid gap-4 sm:grid-cols-2' },
+  host: { class: 'grid grid-cols-1 gap-4 sm:grid-cols-2' },
   template: `
     @for (field of fields(); track field) {
       <app-field [label]="labels[field]">

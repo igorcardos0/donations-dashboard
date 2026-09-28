@@ -29,7 +29,7 @@ const HEADERS: Record<ClarityTableKind, string> = { page: 'Página', device: 'Di
         <caption class="sr-only">{{ caption() }}</caption>
         <thead>
           <tr class="text-muted-foreground border-b text-left text-xs">
-            <th scope="col" class="py-2 pe-3 font-medium">{{ header() }}</th>
+            <th scope="col" class="sticky-first-col py-2 pe-3 font-medium">{{ header() }}</th>
             <th scope="col" class="py-2 pe-3 text-right font-medium">Sessões</th>
             @if (total()) {
               <th scope="col" class="py-2 pe-3 text-right font-medium">% das sessões</th>
@@ -48,12 +48,12 @@ const HEADERS: Record<ClarityTableKind, string> = { page: 'Página', device: 'Di
         <tbody class="tabular">
           @for (r of rows(); track r.key) {
             <tr class="border-b last:border-0">
-              <th scope="row" class="max-w-64 py-2 pe-3 text-left font-medium">
+              <th scope="row" class="sticky-first-col max-w-64 py-2 pe-3 text-left font-medium">
                 @switch (kind()) {
                   @case ('page') {
                     @let u = split(r.labels['URL']);
-                    <span class="block break-all">{{ u.path }}</span>
-                    <span class="text-muted-foreground block text-xs font-normal break-all">{{ u.host }}</span>
+                    <span class="block break-words">{{ u.path }}</span>
+                    <span class="text-muted-foreground block text-xs font-normal break-words">{{ u.host }}</span>
                   }
                   @case ('device') {
                     {{ device(r.labels['Device']) }}

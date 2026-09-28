@@ -45,7 +45,7 @@ import { TokenDialog } from './token-dialog';
         <app-empty-state icon="lucideKeyRound" title="Nenhum token cadastrado" description="Crie o primeiro token para ligar os projetos à Utmify." />
       </div>
     } @else {
-      <div class="ring-foreground/10 relative overflow-x-auto rounded-xl ring-1">
+      <div class="ring-foreground/10 relative hidden overflow-x-auto rounded-xl ring-1 md:block">
         <table class="w-full text-sm">
           <caption class="sr-only">Tokens da Utmify</caption>
           <thead class="bg-muted/40">
@@ -103,6 +103,53 @@ import { TokenDialog } from './token-dialog';
           </tbody>
         </table>
       </div>
+
+      <!-- Celular: um card por token (na tabela, o "Usado por" espremia as outras colunas). -->
+      <ul class="flex flex-col gap-3 md:hidden">
+        @for (t of tokens(); track t.id) {
+          <li class="bg-card ring-foreground/10 flex flex-col gap-3 rounded-xl p-4 text-sm ring-1">
+            <div class="flex items-start gap-3">
+              <div class="min-w-0 flex-1">
+                <p class="font-medium break-words">{{ t.label }}</p>
+                <p class="text-muted-foreground font-mono text-xs">{{ t.tokenPreview }}</p>
+              </div>
+              <span class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium" [class]="t.isActive ? 'bg-status-good/12 text-status-good-text' : 'bg-muted text-muted-foreground'">
+                <ng-icon [name]="t.isActive ? 'lucideCircleCheck' : 'lucideCircleMinus'" class="text-[12px]" aria-hidden="true" />{{ t.isActive ? 'Ativo' : 'Desativado' }}
+              </span>
+            </div>
+            @if (hasFunnels()) {
+              @let u = usage().get(t.id) ?? [];
+              <div>
+                <p class="text-muted-foreground mb-1 text-xs">Usado por</p>
+                @if (u.length) {
+                  <ul class="flex flex-col gap-1">
+                    @for (p of u; track p.slug) {
+                      <li>
+                        <a class="font-medium underline underline-offset-2" [routerLink]="['/p', p.slug, 'configuracoes', 'rastreamento']">{{ p.name }}</a>
+                        <span class="text-muted-foreground text-xs"> · {{ p.places.join(', ') }}</span>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <span class="text-muted-foreground">Nenhum projeto</span>
+                }
+              </div>
+            }
+            @if (session.can('tokens.edit') || session.can('tokens.delete')) {
+              <div class="flex flex-wrap gap-2 border-t pt-3">
+                @if (session.can('tokens.edit')) {
+                  <button hlmBtn variant="outline" size="sm" type="button" [attr.aria-label]="'Editar ' + t.label" (click)="edit(t)"><ng-icon name="lucidePencil" /> Editar</button>
+                }
+                @if (session.can('tokens.delete')) {
+                  <button hlmBtn variant="ghost" size="sm" type="button" class="text-destructive" [attr.aria-label]="'Excluir ' + t.label" (click)="remove(t)">
+                    <ng-icon name="lucideTrash2" /> Excluir
+                  </button>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
       @if (hasFunnels() && !serverUsageLoaded()) {
         <p class="text-muted-foreground text-xs">"Usado por" considera o padrão e os cenários de cada projeto; configurações por domínio e por página não entram.</p>
       }

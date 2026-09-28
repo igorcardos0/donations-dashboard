@@ -23,7 +23,7 @@ interface GeneralModel {
     <form id="settings-general" class="flex flex-col gap-5" novalidate (submit)="save($event)">
       <fieldset class="contents" [disabled]="!store.canEdit()">
         <app-settings-card title="Identificação">
-          <div class="grid gap-4 sm:grid-cols-2">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <app-field label="Nome do projeto">
               <input hlmInput id="g-name" autocomplete="off" [formField]="form.name" />
             </app-field>
@@ -43,7 +43,7 @@ interface GeneralModel {
         <app-settings-card title="Região e tipo">
           <fieldset class="flex flex-col gap-2">
             <legend class="mb-2 text-sm font-medium">Região da doação</legend>
-            <div class="grid gap-2 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
               @for (r of regions; track r.value) {
                 <label
                   class="has-checked:border-foreground has-checked:bg-muted/50 has-focus-visible:ring-ring/50 flex cursor-pointer gap-3 rounded-lg border p-3 has-focus-visible:ring-3"
@@ -57,7 +57,7 @@ interface GeneralModel {
               }
             </div>
           </fieldset>
-          <dl class="grid gap-1 text-sm">
+          <dl class="grid grid-cols-1 gap-1 text-sm">
             <dt class="font-medium">Tipo de projeto</dt>
             <dd class="text-muted-foreground">
               {{ storage() ? 'Simples — só armazena os Pix recebidos (sem Utmify/Meta pelo checkout)' : 'Completo — checkout, Pix direto e envios para Utmify e Meta' }}.
@@ -67,7 +67,7 @@ interface GeneralModel {
         </app-settings-card>
 
         <app-settings-card title="Conferência com a Utmify">
-          <div class="grid gap-4 sm:grid-cols-2">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <app-field
               label="Fuso do dashboard na Utmify"
               hint="Mesmo fuso da conta de anúncio: a Utmify puxa o gasto da Meta nele. Só pré-seleciona a conferência no painel; não muda o que é enviado."

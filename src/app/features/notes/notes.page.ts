@@ -34,12 +34,12 @@ import { EmptyState, ErrorState } from '@shared/ui/states';
     @if (status() === 'error') {
       <div class="rounded-xl border"><app-error-state [error]="error()" (retry)="load()" /></div>
     } @else if (status() === 'loading') {
-      <div class="grid gap-4 md:grid-cols-[18rem_1fr]">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-[18rem_1fr]">
         <hlm-skeleton class="h-64 rounded-xl" />
         <hlm-skeleton class="h-80 rounded-xl" />
       </div>
     } @else {
-      <div class="grid items-start gap-4 md:grid-cols-[18rem_1fr]">
+      <div class="grid grid-cols-1 items-start gap-4 md:grid-cols-[18rem_1fr]">
         <nav aria-label="Notas" class="flex flex-col gap-2">
           <div class="relative">
             <ng-icon name="lucideSearch" class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2" />

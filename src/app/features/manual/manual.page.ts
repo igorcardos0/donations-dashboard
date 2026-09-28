@@ -80,7 +80,7 @@ const PAGE_SIZE = 25;
         }
       </div>
 
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <app-kpi-card label="Registros" [value]="int(filtered().length)" [sub]="filtered().length === records().length ? 'no total' : 'de ' + int(records().length)" />
         @for (t of totals(); track t.key) {
           <app-kpi-card [label]="t.label" [value]="money(t.total)" sub="soma no filtro" />
